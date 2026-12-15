@@ -215,3 +215,4 @@ dialog#rejDlg textarea{background:var(--panel2);color:var(--ink);border:1px soli
 .climb .next .bar i{display:block;height:8px;background:var(--green);border-radius:4px}
 .climb svg{width:100%;height:auto;display:block}
 @media (max-width:760px){.climb{grid-template-columns:1fr}.climb .big{font-size:60px}}
+.pi .demo{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:10px;background:var(--green);color:var(--greenInk);font-weight:600;font-size:13px;text-decoration:none;align-self:flex-start;margin-top:6px}
