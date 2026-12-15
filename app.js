@@ -8,7 +8,8 @@ const key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const parse=k=>{const[a,b,c]=String(k).slice(0,10).split('-').map(Number);return new Date(a,b-1,c)};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl=u=>/^https:\/\//.test(u||'')?u:'';
-const NAME={jake:'Jake',lee:'Lee'};
+const NAME={};const HANDLES=()=>(D.allowed_users||[]).map(u=>u.handle);
+const ownerOpts=sel=>HANDLES().map(h=>`<option value="${esc(h)}" ${h===sel?'selected':''}>${esc(NAME[h]||h)}</option>`).join('');
 const SRC={zoom:'Zoom notes',slack:'Slack',radar:'Radar',manual:'Added here'};
 const chip=s=>`<span class="chip ${esc(s)}">${esc(SRC[s]||s)}</span>`;
 const fmt=(d,o)=>d.toLocaleDateString('en-US',o);
@@ -16,8 +17,8 @@ const fh=h=>(h%12||12)+(h<12?' AM':' PM');
 const flame='<svg viewBox="0 0 12 14" aria-hidden="true"><path d="M6 0C7 3 11 5 11 9a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-8z" fill="#F2B44A"/></svg>';
 const CAD=[{off:-3,when:'Sat 1 PM',what:'Promo reel with “comment LIVE”',where:'IG · TikTok · FB',p:'Live'},{off:-2,when:'Sun',what:'Email to the list',where:'Email',p:'Live'},{off:-2,when:'Sun 3 PM',what:'Value post: member story or teaching carousel',where:'IG · FB',p:'Value'},{off:-1,when:'Mon 12 PM',what:'Value post: quick tip',where:'IG · TikTok · FB',p:'Value'},{off:-1,when:'Mon',what:'Story with the sign-up link',where:'IG',p:'Live'},{off:0,when:'Tue noon',what:'Reminder story',where:'IG · TikTok',p:'Live'},{off:0,when:'Tue 7:30',what:'“Starting in an hour” story',where:'IG',p:'Live'},{off:1,when:'Wed',what:'Value: full replay',where:'YouTube',p:'Value'},{off:2,when:'Thu 1 PM',what:'Value: quick-tip clip from the Live',where:'IG · TikTok · FB · Shorts',p:'Value'}];
 const ASTAT=['unchecked','raw','edited','approved','scheduled','posted'];
-const TABLES=['tasks','inbox','action_log','lives','live_ideas','promo_checks','signup_sources','post_ideas','assets','social_posts','social_snapshots','events','opportunities','platform_items','platform_updates','settings'];
-const ORDER={tasks:'created_at',inbox:'created_at',action_log:'done_at',lives:'live_date',live_ideas:'created_at',post_ideas:'created_at',assets:'name',social_posts:'post_date',social_snapshots:'captured_on',events:'event_date',opportunities:'created_at',platform_items:'sort',platform_updates:'update_date'};
+const TABLES=['allowed_users','tasks','inbox','action_log','lives','live_ideas','promo_checks','signup_sources','post_ideas','assets','social_posts','social_snapshots','events','opportunities','platform_items','platform_updates','settings'];
+const ORDER={allowed_users:'sort',tasks:'created_at',inbox:'created_at',action_log:'done_at',lives:'live_date',live_ideas:'created_at',post_ideas:'created_at',assets:'name',social_posts:'post_date',social_snapshots:'captured_on',events:'event_date',opportunities:'created_at',platform_items:'sort',platform_updates:'update_date'};
 const DESC={action_log:1,social_snapshots:1,platform_updates:1,live_ideas:1,post_ideas:1,opportunities:1};
 const D={};const UI={who:'both',mon:null,smon:null,sel:null,ssel:null,openDay:null,stab:'assets'};
 try{Object.assign(UI,JSON.parse(localStorage.getItem('gs-cc-ui')||'{}'));}catch(e){}
@@ -30,6 +31,8 @@ const fail=e=>{console.error(e);toast('Couldn’t save: '+(e?.message||'unknown 
 async function loadAll(){
   const rs=await Promise.all(TABLES.map(t=>{let q=sb.from(t).select('*');if(ORDER[t])q=q.order(ORDER[t],{ascending:!DESC[t]});return q}));
   rs.forEach((r,i)=>{if(r.error)console.error(TABLES[i],r.error);D[TABLES[i]]=r.data||[]});
+  (D.allowed_users||[]).forEach(u=>NAME[u.handle]=u.name);
+  const ow=$('oppW');if(ow)ow.innerHTML=ownerOpts(me);
   render();
 }
 let rt;const reloadSoon=()=>{clearTimeout(rt);rt=setTimeout(loadAll,250)};
@@ -38,7 +41,7 @@ async function run(p){const r=await p;if(r.error){fail(r.error);return null}retu
 function setting(k){const s=(D.settings||[]).find(x=>x.key===k);return s?s.value:null}
 function snapshot(){return (D.social_snapshots||[])[0]}
 function nextTue(){const d=new Date(today);while(d.getDay()!==2)d.setDate(d.getDate()+1);return d}
-const people=()=>UI.who==='both'?['jake','lee']:[UI.who];
+const people=()=>UI.who==='both'?HANDLES():[UI.who];
 
 function rToday(){
   $('dateLine').textContent=fmt(today,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
@@ -49,7 +52,7 @@ function rToday(){
     return `<div class="card list"><h2>${NAME[p]}’s day</h2>${ts.map(t=>`<label class="task ${t.done?'done':''}"><input type="checkbox" data-act="check" data-id="${t.id}" ${t.done?'checked':''}><span class="t"><span>${esc(t.text)}</span><span class="meta">${chip(t.source)}</span></span><button class="ghost" data-act="deltask" data-id="${t.id}" aria-label="Delete ${esc(t.text)}" style="min-height:30px;padding:0 8px;font-size:12px">×</button></label>`).join('')||'<p class="empty">Nothing on the list.</p>'}
     <form class="add" data-form="task" data-who="${p}"><label hidden for="add-${p}">New to-do for ${NAME[p]}</label><input id="add-${p}" placeholder="Add a to-do for ${NAME[p]}"><button>Add</button></form></div>`}).join('');
   $('inbox').innerHTML=pend.map(i=>`<div class="item"><div>${esc(i.text)}</div><div class="row">${chip(i.source)}<span class="small soft">for</span>
-    <label hidden for="w-${i.id}">Assign to</label><select id="w-${i.id}" data-act="assign" data-id="${i.id}" style="width:auto;padding:4px 8px;font-size:14px"><option value="jake" ${i.owner==='jake'?'selected':''}>Jake</option><option value="lee" ${i.owner==='lee'?'selected':''}>Lee</option></select>
+    <label hidden for="w-${i.id}">Assign to</label><select id="w-${i.id}" data-act="assign" data-id="${i.id}" style="width:auto;padding:4px 8px;font-size:14px">${ownerOpts(i.owner)}</select>
     <button class="pri" data-act="approve" data-id="${i.id}">Approve</button><button class="ghost" data-act="dismiss" data-id="${i.id}">Dismiss</button></div></div>`).join('')||'<p class="empty">All caught up.</p>';
 }
 
@@ -66,7 +69,7 @@ function rOverview(){
   const s=snapshot();const ig=s?s.data.platforms.find(p=>p.name==='Instagram'):null,tk=s?s.data.platforms.find(p=>p.name==='TikTok'):null;
   $('bigStrip').innerHTML=[['MRR','—','Kajabi connects next'],['Paid members','—','Kajabi connects next'],['Instagram followers',ig?ig.audience.toLocaleString():'—',s?'Metricool, as of '+fmt(parse(s.captured_on),{month:'short',day:'numeric'}):''],['TikTok followers',tk?tk.audience.toLocaleString():'—',s?'Metricool snapshot':''],['Done this week',D.action_log.filter(l=>new Date(l.done_at)>new Date(Date.now()-7*864e5)).length,'from the action log']]
     .map(([l,n,x])=>`<div class="card stat"><div class="l">${esc(l)}</div><div class="n">${esc(n)}</div><div class="l">${esc(x)}</div></div>`).join('');
-  const cats=[['Social & content','Lee',`${D.social_posts.length} posts on the calendar · ${D.post_ideas.filter(p=>p.status==='active').length} ideas`],['Assets','Jake + Lee',`${D.assets.length} clips · ${D.assets.filter(a=>a.status==='posted').length} marked posted`],['Lives','Jake + Lee',`${D.lives.filter(l=>parse(l.live_date)>=today).length} upcoming scheduled · ${D.live_ideas.filter(i=>i.status==='active').length} ideas`],['Opportunities','Jake + Lee',`${D.opportunities.filter(o=>o.state==='open').length} open`],['Revenue & members','Reported from Kajabi','Not connected yet'],['Community','Reporting on Jim’s area · not assigned here','Not connected yet']];
+  const cats=[['Social & content','Lee',`${D.social_posts.length} posts on the calendar · ${D.post_ideas.filter(p=>p.status==='active').length} ideas`],['Assets','Jake + Lee',`${D.assets.length} clips · ${D.assets.filter(a=>a.status==='posted').length} marked posted`],['Lives','Jake + Lee',`${D.lives.filter(l=>parse(l.live_date)>=today).length} upcoming scheduled · ${D.live_ideas.filter(i=>i.status==='active').length} ideas`],['Opportunities','Jake + Lee',`${D.opportunities.filter(o=>o.state==='open').length} open`],['Revenue & members','Reported from Kajabi','Not connected yet'],['Community','Jim','Not connected yet']];
   $('cats').innerHTML=cats.map(([t,o,d])=>`<div class="card"><h3>${esc(t)}</h3><div class="own">${esc(o)}</div><p class="small soft" style="margin:8px 0 0">${esc(d)}</p></div>`).join('')+
     `<div class="card"><h3>What’s still open</h3><div class="lag">${D.tasks.filter(t=>!t.done).slice(0,4).map(t=>`<div><span>${esc(t.text)}</span><span class="soft">${NAME[t.owner]}</span></div>`).join('')||'<div><span class="soft">Nothing open</span></div>'}</div></div>`;
 }
@@ -161,7 +164,7 @@ const VIEWS=['today','overview','socials','lives','calendar','opportunities','lo
 function render(){if(!me)return;const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'today';
   VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);
   document.querySelectorAll('nav.tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  document.querySelectorAll('[data-act=who]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===UI.who));
+  $('whoBtns').innerHTML=HANDLES().map(h=>`<button data-act="who" data-v="${esc(h)}" aria-pressed="${UI.who===h}">${esc(NAME[h]||h)}</button>`).join('')+`<button data-act="who" data-v="both" aria-pressed="${UI.who==='both'}">Everyone</button>`;
   ({today:rToday,overview:rOverview,socials:rSocials,lives:rLives,calendar:rCalendar,opportunities:rOpps,log:rLog,platform:rPlatform})[v]()}
 
 async function placeIdea(id,k){const i=D.live_ideas.find(x=>x.id===id);if(!i)return;
