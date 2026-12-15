@@ -192,8 +192,16 @@ function rCalendar(){
     h+=`<div class="aday"><h3>${esc(fmt(d,{weekday:'short',month:'short',day:'numeric'}))}</h3><div>${ev.map(e=>`<div class="ev ${e.c||''}"><span class="tm">${esc(e.tm)}</span><span class="x">${esc(e.x)}</span>${e.id?`<button class="ghost" data-act="delev" data-id="${e.id}" style="min-height:26px;padding:0 6px;font-size:12px" aria-label="Delete event">×</button>`:''}</div>`).join('')}</div></div>`}
   $('agenda').innerHTML=h;
 }
-function rOpps(){$('opps').innerHTML=D.opportunities.map(o=>`<div class="card opp ${o.state}"><h3>${esc(o.title)}</h3><div class="nx"><span class="soft">Next step:</span> ${esc(o.next_step||'')}</div>
-  <div class="row">${o.state==='open'?`<span class="small soft">Owner: ${NAME[o.owner]||'—'}</span><span style="flex:1"></span><button class="pri" data-act="claim" data-id="${o.id}">Claim</button><button class="ghost" data-act="park" data-id="${o.id}">Park</button>`:`<span class="small soft">${o.state==='claimed'?'Claimed by '+(NAME[o.owner]||'')+', on their list':'Parked'}</span>`}</div></div>`).join('')||'<p class="empty">No opportunities yet. Add one above.</p>'}
+function rOpps(){
+  const rank={open:0,claimed:1,parked:2};
+  const L=D.opportunities.slice().sort((x,y)=>(rank[x.state]-rank[y.state])||((x.due_on||'9999')<(y.due_on||'9999')?-1:(x.due_on||'9999')>(y.due_on||'9999')?1:0)||(x.created_at<y.created_at?1:-1));
+  const lastRadar=D.opportunities.filter(o=>o.source==='radar').reduce((m,o)=>o.found_on>m?o.found_on:m,'');
+  $('oppEyebrow').textContent=lastRadar?`Radar last added finds on ${fmt(parse(lastRadar),{month:'short',day:'numeric'})} · runs nightly`:'The nightly radar adds finds here after its overnight scan';
+  $('opps').innerHTML=L.map(o=>{const due=o.due_on?parse(o.due_on):null,soon=due&&(due-today)/864e5<=14;
+  return `<div class="card opp ${o.state}"><div class="row" style="gap:6px">${o.source==='radar'?'<span class="chip radar">Radar</span>':''}${o.lane?`<span class="chip">${esc(o.lane)}</span>`:''}${o.effort?`<span class="chip">${esc(o.effort)}</span>`:''}${due?`<span class="chip" style="${soon?'color:var(--amber)':''}">Due ${esc(fmt(due,{month:'short',day:'numeric'}))}</span>`:''}</div>
+  <h3>${esc(o.title)}</h3>${o.why?`<p class="small" style="margin:4px 0">${esc(o.why)}</p>`:''}<div class="nx"><span class="soft">Next step:</span> ${esc(o.next_step||'')}</div>
+  ${safeUrl(o.link)?`<a class="small" href="${esc(safeUrl(o.link))}" target="_blank" rel="noopener">Source</a>`:''}
+  <div class="row">${o.state==='open'?`<span class="small soft">Owner: ${NAME[o.owner]||'unassigned'}</span><span style="flex:1"></span><button class="pri" data-act="claim" data-id="${o.id}">Claim</button><button class="ghost" data-act="park" data-id="${o.id}">Park</button>`:`<span class="small soft">${o.state==='claimed'?'Claimed by '+(NAME[o.owner]||'')+', on their list':'Parked'}</span>${o.state==='parked'?`<span style="flex:1"></span><button class="ghost" data-act="reopen" data-id="${o.id}">Reopen</button>`:''}`}</div></div>`}).join('')||'<p class="empty">No opportunities yet. The radar adds finds after its overnight scan, or add one above.</p>'}
 function rLog(){const L=D.action_log.filter(l=>UI.who==='both'||l.owner===UI.who);
   $('log').innerHTML=L.map(l=>`<div class="logrow"><div class="when">${esc(new Date(l.done_at).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}<br>${NAME[l.owner]}</div><div><div>${esc(l.text)}</div><div class="row" style="margin-top:4px">${chip(l.source)}</div>
   <label hidden for="r-${l.id}">What did it lead to?</label><input id="r-${l.id}" data-act="result" data-id="${l.id}" value="${esc(l.result||'')}" placeholder="What did it lead to?"></div></div>`).join('')||'<p class="empty">Nothing logged yet. Check off a to-do and it appears here.</p>'}
@@ -246,7 +254,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   if(a==='cadence'){const v=!(setting('cadence_approved')===true);await run(sb.from('settings').upsert({key:'cadence_approved',value:v}));if(v)toast('Posting plan approved');return loadAll()}
   if(a==='promo'){await run(sb.from('promo_checks').upsert({live_date:b.dataset.k,step:Number(b.dataset.step),done:b.checked}));return loadAll()}
   if(a==='archidea'){await run(sb.from('post_ideas').update({status:'archived'}).eq('id',id));return loadAll()}
-  if(a==='claim'){const o=D.opportunities.find(x=>x.id===id);await run(sb.from('opportunities').update({state:'claimed'}).eq('id',id));await run(sb.from('tasks').insert({owner:o.owner||me,text:o.next_step||o.title,source:'radar'}));toast('On '+NAME[o.owner||me]+'’s list');return loadAll()}
+  if(a==='claim'){const o=D.opportunities.find(x=>x.id===id);await run(sb.from('opportunities').update({state:'claimed'}).eq('id',id));await run(sb.from('opportunities').update({owner:o.owner||me}).eq('id',id));await run(sb.from('tasks').insert({owner:o.owner||me,text:o.next_step||o.title,source:'radar'}));toast('On '+NAME[o.owner||me]+'’s list');return loadAll()}
+  if(a==='reopen'){await run(sb.from('opportunities').update({state:'open'}).eq('id',id));return loadAll()}
   if(a==='park'){await run(sb.from('opportunities').update({state:'parked'}).eq('id',id));return loadAll()}
   if(a==='pmove'){const p=D.platform_items.find(x=>x.id===id);await run(sb.from('platform_items').update({col:Math.max(0,Math.min(2,p.col+Number(b.dataset.v)))}).eq('id',id));return loadAll()}
   if(a==='delev'){await run(sb.from('events').delete().eq('id',id));return loadAll()}
