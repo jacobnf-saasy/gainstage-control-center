@@ -17,7 +17,7 @@ const fh=h=>(h%12||12)+(h<12?' AM':' PM');
 const flame='<svg viewBox="0 0 12 14" aria-hidden="true"><path d="M6 0C7 3 11 5 11 9a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-8z" fill="#F2B44A"/></svg>';
 const CAD=[{off:-3,when:'Sat 1 PM',what:'Promo reel with “comment LIVE”',where:'IG · TikTok · FB',p:'Live'},{off:-2,when:'Sun',what:'Email to the list',where:'Email',p:'Live'},{off:-2,when:'Sun 3 PM',what:'Value post: member story or teaching carousel',where:'IG · FB',p:'Value'},{off:-1,when:'Mon 12 PM',what:'Value post: quick tip',where:'IG · TikTok · FB',p:'Value'},{off:-1,when:'Mon',what:'Story with the sign-up link',where:'IG',p:'Live'},{off:0,when:'Tue noon',what:'Reminder story',where:'IG · TikTok',p:'Live'},{off:0,when:'Tue 7:30',what:'“Starting in an hour” story',where:'IG',p:'Live'},{off:1,when:'Wed',what:'Value: full replay',where:'YouTube',p:'Value'},{off:2,when:'Thu 1 PM',what:'Value: quick-tip clip from the Live',where:'IG · TikTok · FB · Shorts',p:'Value'}];
 const ASTAT=['unchecked','raw','edited','approved','scheduled','posted'];
-const TABLES=['allowed_users','tasks','inbox','action_log','lives','live_ideas','promo_checks','signup_sources','post_ideas','assets','social_posts','social_snapshots','events','opportunities','platform_items','platform_updates','settings'];
+const TABLES=['allowed_users','tasks','inbox','action_log','lives','live_ideas','promo_checks','signup_sources','post_ideas','assets','social_posts','social_snapshots','events','opportunities','platform_items','platform_updates','settings','social_daily','social_content','sync_runs'];
 const ORDER={allowed_users:'sort',tasks:'created_at',inbox:'created_at',action_log:'done_at',lives:'live_date',live_ideas:'created_at',post_ideas:'created_at',assets:'name',social_posts:'post_date',social_snapshots:'captured_on',events:'event_date',opportunities:'created_at',platform_items:'sort',platform_updates:'update_date'};
 const DESC={action_log:1,social_snapshots:1,platform_updates:1,live_ideas:1,post_ideas:1,opportunities:1};
 const D={};const UI={who:'both',mon:null,smon:null,sel:null,ssel:null,openDay:null,stab:'assets'};
@@ -74,19 +74,60 @@ function rOverview(){
     `<div class="card"><h3>What’s still open</h3><div class="lag">${D.tasks.filter(t=>!t.done).slice(0,4).map(t=>`<div><span>${esc(t.text)}</span><span class="soft">${NAME[t.owner]}</span></div>`).join('')||'<div><span class="soft">Nothing open</span></div>'}</div></div>`;
 }
 
+const PLAT={instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube',facebook:'Facebook'};
+const METRIC={views:'Views',followers_gained:'New followers',interactions:'Interactions'};
+function dayKeyET(ts){const d=new Date(ts);return d.toLocaleDateString('en-CA',{timeZone:'America/New_York'})}
+function dailySeries(pl){
+  // one row per calendar day, filling gaps; TikTok views come from its videos (credited to the day posted)
+  const rows=D.social_daily.filter(r=>r.platform===pl).sort((a,b)=>a.day<b.day?-1:1);
+  const by={};rows.forEach(r=>by[r.day]=Object.assign({},r));
+  const posts={};D.social_content.filter(c=>c.platform===pl).forEach(c=>{const k=dayKeyET(c.published_at);(posts[k]=posts[k]||[]).push(c)});
+  if(pl==='tiktok')Object.entries(posts).forEach(([k,list])=>{by[k]=by[k]||{day:k};by[k].views=list.reduce((t,c)=>t+(c.views||0),0)});
+  let lastF=null,prevF=null;const keys=Object.keys(by).sort();
+  keys.forEach(k=>{const r=by[k];if(r.followers!=null){if(r.followers_gained==null&&prevF!=null)r.followers_gained=Math.max(0,r.followers-prevF);prevF=r.followers;lastF=r.followers}r.followersFilled=lastF;r.posted=(posts[k]||[]).length});
+  return by;
+}
+function rangeDays(n){const out=[];const end=new Date(today);end.setDate(end.getDate()-1);for(let i=n-1;i>=0;i--){const d=new Date(end);d.setDate(end.getDate()-i);out.push(key(d))}return out}
+function sumOver(by,days,m){return days.reduce((t,k)=>t+((by[k]&&by[k][m])||0),0)}
+function pct(a,b,has){if(has===false)return 'no earlier data';if(!b)return a?'new':'—';const p=Math.round((a-b)/b*100);return (p>0?'+':'')+p+'%'}
 function rSocials(){
+  UI.splat=UI.splat||'instagram';UI.srange=UI.srange||30;UI.smetric=UI.smetric||'views';
+  const last=D.sync_runs.slice().sort((a,b)=>a.ran_at<b.ran_at?1:-1)[0];
+  const lastDay=D.social_daily.reduce((m,r)=>r.day>m?r.day:m,'');
+  $('snapLine').textContent=last?`Metricool · data through ${fmt(parse(lastDay),{month:'short',day:'numeric'})} · synced ${new Date(last.ran_at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}`:'Metricool · not synced yet';
+  $('rangeBtns').className='row seg';$('rangeBtns').innerHTML=[14,30,90].map(n=>`<button data-act="srange" data-v="${n}" aria-pressed="${UI.srange===n}">${n} days</button>`).join('');
+  $('metricBtns').className='row seg';$('metricBtns').innerHTML=Object.entries(METRIC).map(([k,v])=>`<button data-act="smetric" data-v="${k}" aria-pressed="${UI.smetric===k}">${v}</button>`).join('');
+  const N=UI.srange,cur=rangeDays(N),prev=rangeDays(N*2).slice(0,N);
+  const series={};Object.keys(PLAT).forEach(p=>series[p]=dailySeries(p));
+  $('plats').innerHTML=Object.entries(PLAT).map(([p,name])=>{const by=series[p];
+    const fk=Object.keys(by).sort().reverse().find(k=>by[k].followersFilled!=null);const f=fk?by[fk].followersFilled:null;
+    const has=prev.filter(k=>by[k]).length>=prev.length*0.8,hasC=D.social_content.some(c=>c.platform===p);const v=sumOver(by,cur,'views'),vp=sumOver(by,prev,'views'),g=sumOver(by,cur,'followers_gained'),gp=sumOver(by,prev,'followers_gained'),i=sumOver(by,cur,'interactions'),ip=sumOver(by,prev,'interactions'),n=hasC?sumOver(by,cur,'posted'):sumOver(by,cur,'posts');
+    return `<button class="card plat" data-act="splat" data-v="${p}" aria-pressed="${UI.splat===p}"><h2>${name}</h2><div class="big">${f!=null?Number(f).toLocaleString():'—'}</div><div class="small soft">followers</div>
+    <dl><dt>Views</dt><dd>${v.toLocaleString()} <span class="dn2">${pct(v,vp,has)}</span></dd><dt>New followers</dt><dd>${g.toLocaleString()} <span class="dn2">${pct(g,gp,has)}</span></dd><dt>Interactions</dt><dd>${i.toLocaleString()} <span class="dn2">${pct(i,ip,has)}</span></dd><dt>Posts</dt><dd>${n}</dd></dl>
+    <div class="dn2">Last ${N} days vs the ${N} before</div></button>`}).join('');
+  const by=series[UI.splat],m=UI.smetric,vals=cur.map(k=>(by[k]&&by[k][m])||0),mx=Math.max(1,...vals);
+  $('chartTitle').textContent=`${PLAT[UI.splat]} · ${METRIC[m].toLowerCase()} per day`;
+  const lives=new Set(D.lives.map(l=>l.live_date));
+  $('chart').innerHTML=cur.map((k,ix)=>{const r=by[k]||{},v=vals[ix],isLive=lives.has(k);
+    const tip=`${fmt(parse(k),{weekday:'short',month:'short',day:'numeric'})}: ${v.toLocaleString()} ${METRIC[m].toLowerCase()}${r.posted?` · ${r.posted} post${r.posted>1?'s':''}`:''}${isLive?' · Live night':''}`;
+    return `<div class="col ${r.posted?'p':''}" title="${esc(tip)}" aria-label="${esc(tip)}"><div class="bar" style="height:${v/mx*100}%"></div><div class="mk">${r.posted?'<i class="mpost"></i>':''}${isLive?'<i class="mlive"></i>':''}</div></div>`}).join('');
+  const mid=cur[Math.floor(N/2)];
+  $('chartAxis').innerHTML=`<span>${fmt(parse(cur[0]),{month:'short',day:'numeric'})}</span><span>${fmt(parse(mid),{month:'short',day:'numeric'})}</span><span>${fmt(parse(cur[N-1]),{month:'short',day:'numeric'})}</span>`;
+  const postDays=cur.filter(k=>by[k]&&by[k].posted),off=cur.filter(k=>!(by[k]&&by[k].posted));
+  const avg=l=>l.length?Math.round(l.reduce((t,k)=>t+((by[k]&&by[k][m])||0),0)/l.length):0;
+  $('chartNote').innerHTML=UI.splat==='tiktok'&&m==='views'?'<span class="soft">TikTok doesn’t report daily views, so each bar is the views on videos posted that day.</span>':`Days we posted averaged <b>${avg(postDays).toLocaleString()}</b> ${METRIC[m].toLowerCase()}; days we didn’t averaged <b>${avg(off).toLocaleString()}</b>.`;
+  const set=new Set(cur),C=D.social_content.filter(c=>c.platform===UI.splat&&set.has(dayKeyET(c.published_at))).sort((a,b)=>(b.views||0)-(a.views||0));
+  $('postsTitle').textContent=`${PLAT[UI.splat]} posts · last ${N} days`;
+  $('postList').innerHTML=C.length?`<div class="plist">${C.map(c=>`<div class="prow"><span class="soft small">${fmt(new Date(c.published_at),{month:'short',day:'numeric'})}</span><span>${safeUrl(c.url)?`<a href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener">${esc((c.caption||'').slice(0,90))}</a>`:esc((c.caption||'').slice(0,90))}</span><span class="nums"><b>${(c.views||0).toLocaleString()}</b> views<br>${(c.interactions||0).toLocaleString()} interactions${c.shares?` · ${c.shares} shares`:''}</span></div>`).join('')}</div>`:`<p class="empty">${UI.splat==='youtube'||UI.splat==='facebook'?'Post-level numbers for this platform aren’t pulled yet.':'No posts in this range.'}</p>`;
+  // weekday performance from actual posts (Instagram + TikTok) in the chosen range
+  const dn=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],agg=dn.map(()=>[0,0]);
+  D.social_content.filter(c=>c.platform===(UI.splat==='tiktok'?'tiktok':'instagram')&&set.has(dayKeyET(c.published_at))).forEach(c=>{const g=new Date(dayKeyET(c.published_at)+'T12:00').getDay();agg[g][0]+=c.views||0;agg[g][1]++});
+  const av=agg.map(([v,n])=>n?Math.round(v/n):0),top=Math.max(1,...av),srt=av.slice().sort((a,b)=>b-a);
+  $('dayNote').textContent=`Average views per ${UI.splat==='tiktok'?'TikTok':'Instagram'} post, by the day it went up (last ${N} days, Eastern time).`;
+  $('dayBars').innerHTML=[1,2,3,4,5,6,0].map(i=>{const fl=agg[i][1]&&av[i]>=srt[0]?3:agg[i][1]&&av[i]>=srt[1]?2:agg[i][1]&&av[i]>=srt[2]?1:0;
+    return `<div><div class="row" style="justify-content:space-between;font-size:14px"><span>${dn[i]}<span class="fl">${flame.repeat(fl)}</span></span><span><b>${av[i].toLocaleString()}</b> <span class="soft">· ${agg[i][1]} post${agg[i][1]===1?'':'s'}</span></span></div><div style="height:10px;border-radius:5px;background:#202622;margin-top:3px"><div style="height:10px;border-radius:5px;width:${av[i]/top*100}%;background:${fl===3?'var(--amber)':'#2F6B48'}"></div></div></div>`}).join('');
   const s=snapshot();
-  if(s){const d=s.data;
-    $('snapLine').textContent=`Metricool snapshot · ${fmt(parse(s.period_start),{month:'short',day:'numeric'})} – ${fmt(parse(s.period_end),{month:'short',day:'numeric'})}`;
-    $('plats').innerHTML=d.platforms.map(p=>`<div class="card plat"><h2>${esc(p.name)} <span class="up">${esc(p.change)}</span></h2><div class="big">${esc(Number(p.audience).toLocaleString())}</div><div class="small soft">${esc(p.audienceLabel)}</div><dl>${p.stats.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>`).join('');
-    const mx=Math.max(...d.igDaily);$('daily').innerHTML=d.igDaily.map(n=>`<div class="${n>mx*.45?'pk':''}" style="height:${Math.max(2,n/mx*100)}%"></div>`).join('');
-    $('dailyAxis').innerHTML=`<span>${esc(fmt(parse(s.period_start),{month:'short',day:'numeric'}))}</span><span>${esc(fmt(parse(s.period_end),{month:'short',day:'numeric'}))}</span>`;
-    $('findings').innerHTML=d.findings.map(f=>`<p>${esc(f)}</p>`).join('');
-    $('topReels').innerHTML=d.topReels.map(r=>`<div class="post"><div class="cap">${esc(r[0])} <span class="small soft">· ${esc(r[1])}</span></div><div class="nums"><b>${Number(r[2]).toLocaleString()}</b> views<br>${esc(r[3])}</div></div>`).join('');
-    $('dayNote').textContent=d.dayAvg.note;const top=Math.max(...d.dayAvg.days.map(x=>x[1]));
-    $('dayBars').innerHTML=[1,2,3,4,5,6,0].map(i=>{const[n,v,c,f]=d.dayAvg.days[i];return `<div><div class="row" style="justify-content:space-between;font-size:14px"><span>${esc(n)}<span class="fl">${flame.repeat(f)}</span></span><span><b>${Number(v).toLocaleString()}</b> <span class="soft">· ${c} reel${c>1?'s':''}</span></span></div><div style="height:10px;border-radius:5px;background:#202622;margin-top:3px"><div style="height:10px;border-radius:5px;width:${v/top*100}%;background:${f===3?'var(--amber)':'#2F6B48'}"></div></div></div>`}).join('');
-    $('hotHours').innerHTML=(d.hotList||[]).map(([n,t])=>`<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:8px;font-size:14px"><b>${esc(n)}</b><span>${esc(t)}</span></div>`).join('');
-  } else $('plats').innerHTML='<p class="empty">No snapshot yet.</p>';
+  $('hotHours').innerHTML=s&&s.data.hotList?s.data.hotList.map(([n,t])=>`<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:8px;font-size:14px"><b>${esc(n)}</b><span>${esc(t)}</span></div>`).join(''):'<p class="empty">No hour data yet.</p>';
   const days=s?s.data.dayAvg.days:[['Sun',0,0,0],['Mon',0,0,0],['Tue',0,0,0],['Wed',0,0,0],['Thu',0,0,0],['Fri',0,0,0],['Sat',0,0,0]];
   const BH=s?s.data.bestHours:{ig:[12,12,12,12,12,12,12],tt:[10,10,10,10,10,10,10]};
   if(!UI.smon)UI.smon=key(new Date(today.getFullYear(),today.getMonth(),1));const sm=parse(UI.smon);
@@ -191,6 +232,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   if(a==='smon'){const m=parse(UI.smon);m.setMonth(m.getMonth()+Number(b.dataset.v));UI.smon=key(m);return render()}
   if(a==='pick'){UI.sel=UI.sel===id?null:id;return render()}
   if(a==='spick'){if(e.target.closest('select,a'))return;UI.ssel=UI.ssel===id?null:id;return render()}
+  if(a==='srange'){UI.srange=Number(b.dataset.v);return render()}
+  if(a==='smetric'){UI.smetric=b.dataset.v;return render()}
+  if(a==='splat'){UI.splat=b.dataset.v;return render()}
   if(a==='stab'){UI.stab=b.dataset.v;UI.ssel=null;saveUI();return render()}
   if(a==='day'){if(UI.sel)return placeIdea(UI.sel,b.dataset.k);UI.openDay=b.dataset.k;return render()}
   if(a==='sday'){if(UI.ssel)return placeSocial(UI.ssel,b.dataset.k);return}

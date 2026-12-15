@@ -67,23 +67,23 @@
 </section>
 
 <section id="v-socials" hidden>
-<div class="head"><div><div class="eyebrow" id="snapLine"></div><h1>Socials</h1></div><span class="small soft">Snapshot from Metricool. Nightly refresh comes next.</span></div>
+<div class="head"><div><div class="eyebrow" id="snapLine"></div><h1>Socials</h1></div>
+<div class="row" role="group" aria-label="Date range" id="rangeBtns"></div></div>
 <div class="plats" id="plats"></div>
-<div class="two">
-<div class="card"><div class="row" style="justify-content:space-between"><h2 style="font-size:20px">Instagram views per day</h2></div>
-<div class="daily" id="daily" role="img" aria-label="Instagram daily views for the snapshot period"></div>
-<div class="axis" id="dailyAxis"></div>
-<div class="find" id="findings"></div></div>
-<div class="card"><h2 style="font-size:20px">Top Instagram reels</h2><div id="topReels"></div></div>
-</div>
 <div class="card" style="margin-top:14px">
-<div class="row" style="justify-content:space-between"><h2 style="font-size:20px">When our posts do best</h2><span class="small soft">From our own accounts</span></div>
-<div class="two" style="margin-top:6px">
-<div><h3 style="font-family:Inter;font-size:15px;font-weight:600">Average views per Instagram reel, by day posted</h3>
-<p class="small soft" style="margin:2px 0 10px" id="dayNote"></p><div id="dayBars" style="display:grid;gap:7px"></div></div>
-<div><h3 style="font-family:Inter;font-size:15px;font-weight:600">Hottest hours for our accounts (Metricool)</h3>
-<div id="hotHours" style="display:grid;gap:8px;margin-top:10px"></div></div>
-</div></div>
+<div class="row" style="justify-content:space-between"><h2 style="font-size:20px" id="chartTitle">Day by day</h2><div class="row" role="group" aria-label="Metric" id="metricBtns"></div></div>
+<div class="chart" id="chart" role="img" aria-label="Daily chart"></div>
+<div class="axis" id="chartAxis"></div>
+<div class="legend small soft"><span><i class="lg mpost"></i> we posted that day</span><span><i class="lg mlive"></i> Live night</span><span>Hover or tap a bar for details</span></div>
+<p class="small" id="chartNote" style="margin:8px 0 0"></p>
+</div>
+<div class="two">
+<div class="card"><div class="row" style="justify-content:space-between"><h2 style="font-size:20px" id="postsTitle">Posts in this period</h2><span class="small soft">sorted by views</span></div><div id="postList" style="margin-top:6px"></div></div>
+<div class="card"><h2 style="font-size:20px">When our posts do best</h2>
+<p class="small soft" style="margin:4px 0 10px" id="dayNote"></p><div id="dayBars" style="display:grid;gap:7px"></div>
+<h3 style="font-family:Inter;font-size:15px;font-weight:600;margin-top:16px">Hottest hours (Metricool)</h3>
+<div id="hotHours" style="display:grid;gap:8px;margin-top:8px"></div></div>
+</div>
 <div class="scalGrid">
 <div class="card">
 <div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="calnav"><button class="ghost" data-act="smon" data-v="-1" aria-label="Previous month">‹</button><h2 id="smonLabel" style="font-size:20px"></h2><button class="ghost" data-act="smon" data-v="1" aria-label="Next month">›</button></div><span class="small soft">Flames mark our best days · drag an asset or idea onto a day, or tap one then tap the day</span></div>
