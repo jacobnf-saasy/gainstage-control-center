@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GainStage control center</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<div id="login" class="login" hidden>
+<div class="brand">GAIN<span>STAGE</span></div>
+<h1>Control center</h1>
+<p class="soft">For Jake and Lee. Enter your GainStage email and we’ll send you a sign-in link.</p>
+<form id="loginForm">
+<label for="email" class="small soft">GainStage email</label>
+<input id="email" type="email" autocomplete="email" placeholder="you@gainstagecommunity.com" required>
+<button class="pri">Send sign-in link</button>
+</form>
+<p id="loginMsg" class="small" style="margin-top:12px"></p>
+</div>
+
+<div id="app" hidden>
+<header>
+<div class="top">
+<div class="brand">GAIN<span>STAGE</span> <span style="font-family:Inter;font-size:14px;font-weight:500;letter-spacing:0;color:var(--soft)">control center</span></div>
+<div class="toprow">
+<div class="who" role="group" aria-label="Whose view">
+<button data-act="who" data-v="jake">Jake</button><button data-act="who" data-v="lee">Lee</button><button data-act="who" data-v="both">Both</button>
+</div>
+<button class="ghost" data-act="signout" style="min-height:36px;font-size:13px">Sign out</button>
+</div>
+</div>
+<nav class="tabs" aria-label="Sections">
+<a href="#today">Today</a><a href="#overview">Business</a><a href="#socials">Socials</a><a href="#lives">Lives</a><a href="#calendar">Calendar</a><a href="#opportunities">Opportunities</a><a href="#log">Action log</a><a href="#platform">Platform build</a>
+</nav>
+</header>
+<main>
+
+<section id="v-today" hidden>
+<div class="head"><div><div class="eyebrow" id="dateLine"></div><h1>Where’s GainStage at, and what moves it today?</h1></div><span class="conn" id="conn"></span></div>
+<div class="strip" id="miniStrip"></div>
+<div class="todayGrid">
+<div><div class="lists" id="lists"></div></div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div class="card inbox"><h2 style="font-size:20px">Waiting for approval</h2>
+<p class="small soft" style="margin:4px 0 6px">Nothing reaches a to-do list until one of you approves it.</p>
+<div id="inbox"></div></div>
+<div class="card"><h2 style="font-size:20px">Coming next</h2>
+<div class="flow">
+<div><span class="chip slack">Slack</span><span>/todo jake or /todo lee, then the task, lands in the approval box</span></div>
+<div><span class="chip zoom">Zoom</span><span>After a meeting, its AI notes become proposed to-dos</span></div>
+<div><span class="chip radar">Radar</span><span>Claiming an opportunity puts its next step on a list</span></div>
+</div>
+<p class="small soft" style="margin:10px 0 0">Not connected yet. Until then, add to-dos by hand.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section id="v-overview" hidden>
+<div class="head"><div><div class="eyebrow">Live from this app’s database</div><h1>Is GainStage healthier than last week?</h1></div></div>
+<div class="alert" id="decisions"></div>
+<div class="strip" id="bigStrip"></div>
+<div class="cats" id="cats"></div>
+</section>
+
+<section id="v-socials" hidden>
+<div class="head"><div><div class="eyebrow" id="snapLine"></div><h1>Socials</h1></div><span class="small soft">Snapshot from Metricool. Nightly refresh comes next.</span></div>
+<div class="plats" id="plats"></div>
+<div class="two">
+<div class="card"><div class="row" style="justify-content:space-between"><h2 style="font-size:20px">Instagram views per day</h2></div>
+<div class="daily" id="daily" role="img" aria-label="Instagram daily views for the snapshot period"></div>
+<div class="axis" id="dailyAxis"></div>
+<div class="find" id="findings"></div></div>
+<div class="card"><h2 style="font-size:20px">Top Instagram reels</h2><div id="topReels"></div></div>
+</div>
+<div class="card" style="margin-top:14px">
+<div class="row" style="justify-content:space-between"><h2 style="font-size:20px">When our posts do best</h2><span class="small soft">From our own accounts</span></div>
+<div class="two" style="margin-top:6px">
+<div><h3 style="font-family:Inter;font-size:15px;font-weight:600">Average views per Instagram reel, by day posted</h3>
+<p class="small soft" style="margin:2px 0 10px" id="dayNote"></p><div id="dayBars" style="display:grid;gap:7px"></div></div>
+<div><h3 style="font-family:Inter;font-size:15px;font-weight:600">Hottest hours for our accounts (Metricool)</h3>
+<div id="hotHours" style="display:grid;gap:8px;margin-top:10px"></div></div>
+</div></div>
+<div class="scalGrid">
+<div class="card">
+<div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="calnav"><button class="ghost" data-act="smon" data-v="-1" aria-label="Previous month">‹</button><h2 id="smonLabel" style="font-size:20px"></h2><button class="ghost" data-act="smon" data-v="1" aria-label="Next month">›</button></div><span class="small soft">Flames mark our best days · drag an asset or idea onto a day, or tap one then tap the day</span></div>
+<div class="scal" id="scal"></div>
+<div class="card" style="margin-top:14px;background:var(--panel2)">
+<div class="row" style="justify-content:space-between"><h3 style="font-size:18px">Weekly posting plan</h3><span id="cadState"></span></div>
+<p class="small soft" style="margin:6px 0 0">Most feed posts teach something; the Live is promoted mainly through stories and email. Once approved, these slots show on every week.</p>
+<div class="cad" id="cad"></div>
+</div>
+</div>
+<aside class="card" aria-label="Assets and post ideas">
+<div class="tabs2" role="group" aria-label="Show"><button data-act="stab" data-v="assets" id="stabA">Assets</button><button data-act="stab" data-v="ideas" id="stabI">Post ideas</button></div>
+<div id="spanel"></div>
+</aside>
+</div>
+</section>
+
+<section id="v-lives" hidden>
+<div class="head"><div><div class="eyebrow">GainStage Live · Tuesdays 8:30 PM Eastern</div><h1>Lives calendar</h1></div>
+<p class="small soft" style="max-width:420px;margin:0">Drag a topic onto a day, or tap a topic and then the day. Tap a day to edit it.</p></div>
+<div class="livesGrid">
+<div class="card">
+<div class="row" style="justify-content:space-between;margin-bottom:12px"><div class="calnav"><button class="ghost" data-act="mon" data-v="-1" aria-label="Previous month">‹</button><h2 id="monLabel"></h2><button class="ghost" data-act="mon" data-v="1" aria-label="Next month">›</button></div><span class="small soft">Green days are Live nights</span></div>
+<div class="cal" id="cal"></div>
+<div id="editor"></div>
+</div>
+<aside class="card" aria-label="Live topic ideas">
+<div class="row" style="justify-content:space-between"><h2 style="font-size:20px">Topic ideas</h2><button data-act="refresh" data-v="lives" id="rfLives">Refresh ideas</button></div>
+<div class="ideas" id="ideas" style="margin-top:12px"></div>
+<form class="add" id="ideaForm"><label for="ideaIn" hidden>Your own idea</label><input id="ideaIn" placeholder="Add your own idea"><button>Add</button></form>
+</aside>
+</div>
+<div class="two">
+<div class="card"><h2 style="font-size:20px">Sign-up scoreboard</h2><div id="sb" style="margin-top:10px"></div></div>
+<div class="card"><h2 style="font-size:20px">This week’s Live promotion</h2><p class="small soft" style="margin:4px 0 0" id="promoHead"></p><div id="promo" style="margin-top:8px"></div></div>
+</div>
+</section>
+
+<section id="v-calendar" hidden>
+<div class="head"><div><div class="eyebrow">Next two weeks</div><h1>Calendar</h1></div></div>
+<div class="card"><div class="agenda" id="agenda"></div>
+<form class="add" id="evForm" style="flex-wrap:wrap"><label for="evDate" hidden>Date</label><input id="evDate" type="date" style="max-width:180px"><label for="evText" hidden>Event</label><input id="evText" placeholder="Add an event" style="flex:1 1 200px"><button>Add</button></form>
+<p class="small soft" style="margin-top:8px">Recurring: Monday founder meeting, Tuesday Live, Sunday brief. Google Calendar sync comes later.</p></div>
+</section>
+
+<section id="v-opportunities" hidden>
+<div class="head"><div><div class="eyebrow">The nightly radar fills this once it’s connected</div><h1>Open opportunities</h1></div></div>
+<form class="card" id="oppForm" style="display:grid;gap:8px;margin-bottom:14px">
+<label for="oppT" class="small soft">Opportunity</label><input id="oppT" placeholder="What did you spot?">
+<label for="oppN" class="small soft">Next step</label><input id="oppN" placeholder="One concrete next step">
+<div class="row"><label for="oppW" class="small soft">Owner</label><select id="oppW" style="width:auto"><option value="jake">Jake</option><option value="lee">Lee</option></select><button class="pri">Add</button></div>
+</form>
+<div class="opps" id="opps"></div>
+</section>
+
+<section id="v-log" hidden>
+<div class="head"><div><div class="eyebrow">Every finished action, one line each</div><h1>Action log</h1></div></div>
+<div class="card"><div id="log"></div></div>
+<p class="small soft" style="margin-top:10px">Add what each action led to. Over time this is how we learn what works.</p>
+</section>
+
+<section id="v-platform" hidden>
+<div class="head"><div><div class="eyebrow">Our own GainStage platform</div><h1>Platform build</h1></div><span class="chip radar" style="font-size:13px">Status: exploring, not building yet</span></div>
+<div class="board" id="board"></div>
+<div class="card" style="margin-top:14px"><h2 style="font-size:20px">Updates</h2><div id="updates"></div>
+<form class="add" id="updForm"><label for="updIn" hidden>Update</label><input id="updIn" placeholder="Add an update"><button>Post</button></form></div>
+</section>
+</main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
