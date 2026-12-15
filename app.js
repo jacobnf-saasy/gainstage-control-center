@@ -17,9 +17,9 @@ const fh=h=>(h%12||12)+(h<12?' AM':' PM');
 const flame='<svg viewBox="0 0 12 14" aria-hidden="true"><path d="M6 0C7 3 11 5 11 9a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-8z" fill="#F2B44A"/></svg>';
 const CAD=[{off:-3,when:'Sat 1 PM',what:'Promo reel with “comment LIVE”',where:'IG · TikTok · FB',p:'Live'},{off:-2,when:'Sun',what:'Email to the list',where:'Email',p:'Live'},{off:-2,when:'Sun 3 PM',what:'Value post: member story or teaching carousel',where:'IG · FB',p:'Value'},{off:-1,when:'Mon 12 PM',what:'Value post: quick tip',where:'IG · TikTok · FB',p:'Value'},{off:-1,when:'Mon',what:'Story with the sign-up link',where:'IG',p:'Live'},{off:0,when:'Tue noon',what:'Reminder story',where:'IG · TikTok',p:'Live'},{off:0,when:'Tue 7:30',what:'“Starting in an hour” story',where:'IG',p:'Live'},{off:1,when:'Wed',what:'Value: full replay',where:'YouTube',p:'Value'},{off:2,when:'Thu 1 PM',what:'Value: quick-tip clip from the Live',where:'IG · TikTok · FB · Shorts',p:'Value'}];
 const ASTAT=['unchecked','raw','edited','approved','scheduled','posted'];
-const TABLES=['allowed_users','tasks','inbox','action_log','lives','live_ideas','promo_checks','signup_sources','post_ideas','assets','social_posts','social_snapshots','events','opportunities','platform_items','platform_updates','settings','social_daily','social_content','sync_runs'];
-const ORDER={allowed_users:'sort',tasks:'created_at',inbox:'created_at',action_log:'done_at',lives:'live_date',live_ideas:'created_at',post_ideas:'created_at',assets:'name',social_posts:'post_date',social_snapshots:'captured_on',events:'event_date',opportunities:'created_at',platform_items:'sort',platform_updates:'update_date'};
-const DESC={action_log:1,social_snapshots:1,platform_updates:1,live_ideas:1,post_ideas:1,opportunities:1};
+const TABLES=['allowed_users','tasks','inbox','action_log','lives','live_ideas','promo_checks','signup_sources','post_ideas','assets','social_posts','social_snapshots','events','opportunities','platform_items','platform_updates','settings','social_daily','social_content','sync_runs','idea_feedback','idea_rules','idea_requests'];
+const ORDER={allowed_users:'sort',tasks:'created_at',inbox:'created_at',action_log:'done_at',lives:'live_date',live_ideas:'created_at',post_ideas:'created_at',assets:'name',social_posts:'post_date',social_snapshots:'captured_on',events:'event_date',opportunities:'created_at',idea_feedback:'created_at',idea_rules:'created_at',idea_requests:'created_at',platform_items:'sort',platform_updates:'update_date'};
+const DESC={action_log:1,social_snapshots:1,platform_updates:1,live_ideas:1,post_ideas:1,opportunities:1,idea_feedback:1};
 const D={};const UI={who:'both',mon:null,smon:null,sel:null,ssel:null,openDay:null,stab:'assets'};
 try{Object.assign(UI,JSON.parse(localStorage.getItem('gs-cc-ui')||'{}'));}catch(e){}
 const saveUI=()=>{try{localStorage.setItem('gs-cc-ui',JSON.stringify({who:UI.who,stab:UI.stab}))}catch(e){}};
@@ -149,13 +149,13 @@ function rSocials(){
       ${a.posted_on?`<span class="badge posted" style="align-self:flex-start">Posted ${esc(fmt(parse(a.posted_on),{month:'short',day:'numeric'}))}</span>`:''}
       <div class="row"><label class="small soft" for="as-${a.id}">Status</label><select id="as-${a.id}" data-act="astat" data-id="${a.id}">${ASTAT.map(x=>`<option ${x===a.status?'selected':''}>${x}</option>`).join('')}</select>${safeUrl(a.url)?`<a href="${esc(safeUrl(a.url))}" target="_blank" rel="noopener">Open in Dropbox</a>`:''}</div></div>`).join('')+'<p class="small soft">From Social Media Dump and Promo Vids. Links open in your own Dropbox.</p>';
   } else {
-    $('spanel').innerHTML=D.post_ideas.filter(p=>p.status==='active').map(a=>`<div class="asset" draggable="true" role="button" tabindex="0" data-act="spick" data-kind="idea" data-id="${a.id}" aria-pressed="${UI.ssel===a.id}"><span class="pill ${esc(a.pillar)}" style="align-self:flex-start">${esc(a.pillar)}</span><b>${esc(a.title)}</b><span>${esc(a.why)}</span><button class="ghost" data-act="archidea" data-id="${a.id}" style="min-height:30px;font-size:12px;align-self:flex-start">Archive</button></div>`).join('')+
+    $('spanel').innerHTML=D.post_ideas.filter(p=>p.status==='active').map(a=>`<div class="asset" draggable="true" role="button" tabindex="0" data-act="spick" data-kind="idea" data-id="${a.id}" aria-pressed="${UI.ssel===a.id}"><span class="pill ${esc(a.pillar)}" style="align-self:flex-start">${esc(a.pillar)}</span><b>${esc(a.title)}</b><span>${esc(a.why)}</span><div class="row"><button class="ghost rej" data-act="archidea" data-id="${a.id}">Archive</button><button class="ghost rej" data-act="reject" data-kind="post" data-id="${a.id}">Reject</button></div></div>`).join('')+
     `<button data-act="refresh" data-v="posts" style="width:100%;margin-top:4px">Refresh post ideas</button><form class="add" id="pideaForm"><label hidden for="pideaIn">New post idea</label><input id="pideaIn" placeholder="Add a post idea"><button>Add</button></form>`;
   }
 }
 
 function curMon(){if(!UI.mon)UI.mon=key(new Date(today.getFullYear(),today.getMonth(),1));return parse(UI.mon)}
-function rLives(){
+function rLives(){rLearn();
   const m=curMon();$('monLabel').textContent=fmt(m,{month:'long',year:'numeric'});
   const start=new Date(m);start.setDate(1-((m.getDay()+6)%7));
   let h=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="dow">${d}</div>`).join('');
@@ -164,7 +164,7 @@ function rLives(){
     h+=`<button class="${cls}" data-act="day" data-k="${k}" data-drop="${k}" aria-label="${esc(d.toDateString())}${L?': '+esc(L.topic):''}"><span class="dn">${d.getDate()}</span>${L?`<span class="show">${esc(L.topic)}<small>${esc(L.guest||'')}</small></span>`:d.getDay()===2&&d.getMonth()===m.getMonth()?'<span class="slot">Live · open</span>':''}</button>`}
   $('cal').innerHTML=h;
   $('ideas').innerHTML=D.live_ideas.filter(i=>i.status==='active').map(i=>`<div class="idea" draggable="true" role="button" tabindex="0" data-act="pick" data-id="${i.id}" aria-pressed="${UI.sel===i.id}">
-    <h3>${esc(i.title)}</h3><p>${esc(i.why||'')}</p><div class="row">${(i.sources||[]).map(s=>`<span class="chip">${esc(s)}</span>`).join('')}${i.guest?`<span class="chip radar">Guest: ${esc(i.guest)}</span>`:''}</div></div>`).join('')||'<p class="empty">No ideas waiting. Add one below.</p>';
+    <h3>${esc(i.title)}</h3><p>${esc(i.why||'')}</p><div class="row">${(i.sources||[]).map(s=>`<span class="chip">${esc(s)}</span>`).join('')}${i.guest?`<span class="chip radar">Guest: ${esc(i.guest)}</span>`:''}<span style="flex:1"></span><button class="ghost rej" data-act="reject" data-kind="live" data-id="${i.id}">Reject</button></div></div>`).join('')||'<p class="empty">No ideas waiting. Add one below.</p>';
   const L=UI.openDay&&D.lives.find(l=>l.live_date===UI.openDay);
   $('editor').innerHTML=UI.openDay?`<div class="editor card" style="background:var(--panel2)"><h2 style="font-size:18px">${esc(fmt(parse(UI.openDay),{weekday:'long',month:'long',day:'numeric'}))}</h2>
     <label>Topic<input id="edTopic" value="${esc(L?.topic||'')}" placeholder="What’s the Live about?"></label>
@@ -192,16 +192,16 @@ function rCalendar(){
     h+=`<div class="aday"><h3>${esc(fmt(d,{weekday:'short',month:'short',day:'numeric'}))}</h3><div>${ev.map(e=>`<div class="ev ${e.c||''}"><span class="tm">${esc(e.tm)}</span><span class="x">${esc(e.x)}</span>${e.id?`<button class="ghost" data-act="delev" data-id="${e.id}" style="min-height:26px;padding:0 6px;font-size:12px" aria-label="Delete event">×</button>`:''}</div>`).join('')}</div></div>`}
   $('agenda').innerHTML=h;
 }
-function rOpps(){
+function rOpps(){rLearn();
   const rank={open:0,claimed:1,parked:2};
-  const L=D.opportunities.slice().sort((x,y)=>(rank[x.state]-rank[y.state])||((x.due_on||'9999')<(y.due_on||'9999')?-1:(x.due_on||'9999')>(y.due_on||'9999')?1:0)||(x.created_at<y.created_at?1:-1));
+  const L=D.opportunities.filter(o=>o.state!=='rejected').sort((x,y)=>(rank[x.state]-rank[y.state])||((x.due_on||'9999')<(y.due_on||'9999')?-1:(x.due_on||'9999')>(y.due_on||'9999')?1:0)||(x.created_at<y.created_at?1:-1));
   const lastRadar=D.opportunities.filter(o=>o.source==='radar').reduce((m,o)=>o.found_on>m?o.found_on:m,'');
   $('oppEyebrow').textContent=lastRadar?`Radar last added finds on ${fmt(parse(lastRadar),{month:'short',day:'numeric'})} · runs nightly`:'The nightly radar adds finds here after its overnight scan';
   $('opps').innerHTML=L.map(o=>{const due=o.due_on?parse(o.due_on):null,soon=due&&(due-today)/864e5<=14;
   return `<div class="card opp ${o.state}"><div class="row" style="gap:6px">${o.source==='radar'?'<span class="chip radar">Radar</span>':''}${o.lane?`<span class="chip">${esc(o.lane)}</span>`:''}${o.effort?`<span class="chip">${esc(o.effort)}</span>`:''}${due?`<span class="chip" style="${soon?'color:var(--amber)':''}">Due ${esc(fmt(due,{month:'short',day:'numeric'}))}</span>`:''}</div>
   <h3>${esc(o.title)}</h3>${o.why?`<p class="small" style="margin:4px 0">${esc(o.why)}</p>`:''}<div class="nx"><span class="soft">Next step:</span> ${esc(o.next_step||'')}</div>
   ${safeUrl(o.link)?`<a class="small" href="${esc(safeUrl(o.link))}" target="_blank" rel="noopener">Source</a>`:''}
-  <div class="row">${o.state==='open'?`<span class="small soft">Owner: ${NAME[o.owner]||'unassigned'}</span><span style="flex:1"></span><button class="pri" data-act="claim" data-id="${o.id}">Claim</button><button class="ghost" data-act="park" data-id="${o.id}">Park</button>`:`<span class="small soft">${o.state==='claimed'?'Claimed by '+(NAME[o.owner]||'')+', on their list':'Parked'}</span>${o.state==='parked'?`<span style="flex:1"></span><button class="ghost" data-act="reopen" data-id="${o.id}">Reopen</button>`:''}`}</div></div>`}).join('')||'<p class="empty">No opportunities yet. The radar adds finds after its overnight scan, or add one above.</p>'}
+  <div class="row">${o.state==='open'?`<span class="small soft">Owner: ${NAME[o.owner]||'unassigned'}</span><span style="flex:1"></span><button class="pri" data-act="claim" data-id="${o.id}">Claim</button><button class="ghost" data-act="park" data-id="${o.id}">Park</button><button class="ghost" data-act="reject" data-kind="opportunity" data-id="${o.id}">Reject</button>`:`<span class="small soft">${o.state==='claimed'?'Claimed by '+(NAME[o.owner]||'')+', on their list':'Parked'}</span>${o.state==='parked'?`<span style="flex:1"></span><button class="ghost" data-act="reopen" data-id="${o.id}">Reopen</button>`:''}`}</div></div>`}).join('')||'<p class="empty">No opportunities yet. The radar adds finds after its overnight scan, or add one above.</p>'}
 function rLog(){const L=D.action_log.filter(l=>UI.who==='both'||l.owner===UI.who);
   $('log').innerHTML=L.map(l=>`<div class="logrow"><div class="when">${esc(new Date(l.done_at).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}<br>${NAME[l.owner]}</div><div><div>${esc(l.text)}</div><div class="row" style="margin-top:4px">${chip(l.source)}</div>
   <label hidden for="r-${l.id}">What did it lead to?</label><input id="r-${l.id}" data-act="result" data-id="${l.id}" value="${esc(l.result||'')}" placeholder="What did it lead to?"></div></div>`).join('')||'<p class="empty">Nothing logged yet. Check off a to-do and it appears here.</p>'}
@@ -218,16 +218,36 @@ function render(){if(!me)return;const v=VIEWS.includes(location.hash.slice(1))?l
 
 async function placeIdea(id,k){const i=D.live_ideas.find(x=>x.id===id);if(!i)return;
   if(!await run(sb.from('lives').upsert({live_date:k,topic:i.title,guest:i.guest||null,idea_id:i.id,updated_at:new Date().toISOString()})))return;
-  await run(sb.from('live_ideas').update({status:'used'}).eq('id',id));UI.sel=null;toast('Scheduled for '+fmt(parse(k),{month:'short',day:'numeric'}));loadAll()}
+  await run(sb.from('live_ideas').update({status:'used'}).eq('id',id));approveFeedback('live',i);UI.sel=null;toast('Scheduled for '+fmt(parse(k),{month:'short',day:'numeric'}));loadAll()}
 async function placeSocial(id,k){const a=D.assets.find(x=>x.id===id),s=D.post_ideas.find(x=>x.id===id);const s0=snapshot();
   const tm=fh((s0?s0.data.bestHours.ig:[12,12,12,12,12,12,12])[parse(k).getDay()]);
   const row=a?{post_date:k,time_label:tm,title:a.name.replace(/\.(mov|mp4|m4v)$/i,''),kind:'Asset · '+a.folder,asset_id:a.id}:s?{post_date:k,time_label:tm,title:s.title,kind:s.pillar+' idea',idea_id:s.id}:null;if(!row)return;
-  if(!await run(sb.from('social_posts').insert(row)))return;UI.ssel=null;toast(`Added to ${fmt(parse(k),{month:'short',day:'numeric'})} at ${tm}, our best Instagram hour that day`);loadAll()}
+  if(!await run(sb.from('social_posts').insert(row)))return;if(s)approveFeedback('post',s);UI.ssel=null;toast(`Added to ${fmt(parse(k),{month:'short',day:'numeric'})} at ${tm}, our best Instagram hour that day`);loadAll()}
 
-async function refresh(kind,btn){const label=btn.textContent;btn.disabled=true;btn.textContent='Thinking…';
-  const r=await sb.functions.invoke('ideas',{body:{kind}});btn.disabled=false;btn.textContent=label;
-  if(r.error){toast('Idea refresh isn’t switched on yet. It needs a Claude API key in Supabase.');return}
-  toast('New ideas ready');loadAll()}
+const REASONS=['Off-brand tone','Wrong audience','Too much founder time','Already done / repeat','Too salesy','Weak evidence','Not right now','Doesn’t fit the Live'];
+const KINDN={live:'Live topics',post:'Posts',opportunity:'Opportunities'};
+function itemOf(kind,id){return kind==='live'?D.live_ideas.find(x=>x.id===id):kind==='post'?D.post_ideas.find(x=>x.id===id):D.opportunities.find(x=>x.id===id)}
+function openReject(kind,id){const it=itemOf(kind,id);if(!it)return;UI.rej={kind,id,sel:new Set()};
+  $('rejItem').textContent=it.title;$('rejNote').value='';
+  $('rejChips').innerHTML=REASONS.map(r=>`<button type="button" class="ghost rchip" data-act="rchip" data-v="${esc(r)}" aria-pressed="false">${esc(r)}</button>`).join('');
+  $('rejDlg').showModal()}
+async function saveReject(){const R=UI.rej;if(!R)return;const it=itemOf(R.kind,R.id),note=$('rejNote').value.trim(),reasons=[...R.sel];
+  if(!note&&!reasons.length){toast('Pick a reason or say why in a sentence. That’s what it learns from.');return false}
+  if(!await run(sb.from('idea_feedback').insert({kind:R.kind,item_id:R.id,title:it.title,detail:it.why||it.next_step||null,reasons,note:note||null,decided_by:me})))return false;
+  if(R.kind==='live')await run(sb.from('live_ideas').update({status:'rejected'}).eq('id',R.id));
+  else if(R.kind==='post')await run(sb.from('post_ideas').update({status:'rejected'}).eq('id',R.id));
+  else await run(sb.from('opportunities').update({state:'rejected'}).eq('id',R.id));
+  UI.rej=null;toast('Rejected. Tonight it becomes part of the rules new ideas are checked against.');loadAll();return true}
+async function approveFeedback(kind,it){if(it)await run(sb.from('idea_feedback').insert({kind,item_id:it.id,title:it.title,detail:it.why||it.next_step||null,verdict:'approved',decided_by:me}))}
+function rLearn(){const rules=D.idea_rules.slice().sort((x,y)=>(y.active-x.active)||(y.evidence_count-x.evidence_count));
+  const rej=D.idea_feedback.filter(f=>f.verdict==='rejected'),pending=rej.filter(f=>!f.learned).length;
+  const html=`${rules.map(r=>`<div class="rule ${r.active?'':'off'}"><div>${esc(r.rule)}<div class="why">${r.origin==='team'?'Set by the team':`Learned from ${r.evidence_count} rejection${r.evidence_count===1?'':'s'}`} · ${(r.applies_to||[]).map(k=>KINDN[k]||k).join(', ')}${r.why?' · '+esc(r.why):''}</div></div><button class="ghost rej" data-act="ruleToggle" data-id="${r.id}">${r.active?'Turn off':'Turn on'}</button></div>`).join('')||'<p class="empty">No rules yet.</p>'}
+  <form class="add learnAdd"><label hidden>New rule</label><input name="rule" placeholder="Add a rule in your own words, e.g. No gear shootouts as Live topics"><button>Add rule</button></form>
+  ${rej.length?`<details><summary class="small soft">Recent rejections (${rej.length})${pending?` · ${pending} not learned yet, they’re folded in tonight`:''}</summary>${rej.slice(0,12).map(f=>`<div class="recent"><b style="color:var(--ink)">${esc(f.title)}</b> · ${esc(KINDN[f.kind])} · ${esc(NAME[f.decided_by]||'')}<br>${esc([...(f.reasons||[]),f.note].filter(Boolean).join(' · '))}</div>`).join('')}</details>`:''}`;
+  document.querySelectorAll('.learnBox').forEach(el=>el.innerHTML=html)}
+async function refresh(kind,btn){const k=kind==='lives'?'live':'post';
+  if(D.idea_requests.some(r=>r.kind===k&&!r.fulfilled_at)){toast('Already queued. Fresh ideas arrive overnight.');return}
+  if(await run(sb.from('idea_requests').insert({kind:k,requested_by:me})))toast('Queued. Fresh ideas, checked against everything you’ve rejected, arrive overnight.');loadAll()}
 
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||!me)return;const a=b.dataset.act,id=b.dataset.id;
   if(a==='who'){UI.who=b.dataset.v;saveUI();render();return}
@@ -240,6 +260,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   if(a==='smon'){const m=parse(UI.smon);m.setMonth(m.getMonth()+Number(b.dataset.v));UI.smon=key(m);return render()}
   if(a==='pick'){UI.sel=UI.sel===id?null:id;return render()}
   if(a==='spick'){if(e.target.closest('select,a'))return;UI.ssel=UI.ssel===id?null:id;return render()}
+  if(a==='reject'){e.preventDefault();e.stopPropagation();return openReject(b.dataset.kind,id)}
+  if(a==='rchip'){const v=b.dataset.v,S=UI.rej.sel;S.has(v)?S.delete(v):S.add(v);b.setAttribute('aria-pressed',S.has(v));return}
+  if(a==='rejCancel'){UI.rej=null;$('rejDlg').close();return}
+  if(a==='ruleToggle'){const r=D.idea_rules.find(x=>x.id===id);await run(sb.from('idea_rules').update({active:!r.active,updated_at:new Date().toISOString()}).eq('id',id));return loadAll()}
   if(a==='srange'){UI.srange=Number(b.dataset.v);return render()}
   if(a==='smetric'){UI.smetric=b.dataset.v;return render()}
   if(a==='splat'){UI.splat=b.dataset.v;return render()}
@@ -254,7 +278,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   if(a==='cadence'){const v=!(setting('cadence_approved')===true);await run(sb.from('settings').upsert({key:'cadence_approved',value:v}));if(v)toast('Posting plan approved');return loadAll()}
   if(a==='promo'){await run(sb.from('promo_checks').upsert({live_date:b.dataset.k,step:Number(b.dataset.step),done:b.checked}));return loadAll()}
   if(a==='archidea'){await run(sb.from('post_ideas').update({status:'archived'}).eq('id',id));return loadAll()}
-  if(a==='claim'){const o=D.opportunities.find(x=>x.id===id);await run(sb.from('opportunities').update({state:'claimed'}).eq('id',id));await run(sb.from('opportunities').update({owner:o.owner||me}).eq('id',id));await run(sb.from('tasks').insert({owner:o.owner||me,text:o.next_step||o.title,source:'radar'}));toast('On '+NAME[o.owner||me]+'’s list');return loadAll()}
+  if(a==='claim'){const o=D.opportunities.find(x=>x.id===id);await run(sb.from('opportunities').update({state:'claimed'}).eq('id',id));await run(sb.from('opportunities').update({owner:o.owner||me}).eq('id',id));await run(sb.from('tasks').insert({owner:o.owner||me,text:o.next_step||o.title,source:'radar'}));approveFeedback('opportunity',o);toast('On '+NAME[o.owner||me]+'’s list');return loadAll()}
   if(a==='reopen'){await run(sb.from('opportunities').update({state:'open'}).eq('id',id));return loadAll()}
   if(a==='park'){await run(sb.from('opportunities').update({state:'parked'}).eq('id',id));return loadAll()}
   if(a==='pmove'){const p=D.platform_items.find(x=>x.id===id);await run(sb.from('platform_items').update({col:Math.max(0,Math.min(2,p.col+Number(b.dataset.v)))}).eq('id',id));return loadAll()}
@@ -268,6 +292,8 @@ document.addEventListener('change',async e=>{const t=e.target;if(!me)return;
 });
 document.addEventListener('keydown',e=>{const t=e.target;if(t.dataset&&(t.dataset.act==='pick'||t.dataset.act==='spick')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();t.click()}});
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
+  if(f.id==='rejForm'){if(await saveReject())$('rejDlg').close();return}
+  if(f.classList.contains('learnAdd')){const v=f.rule.value.trim();if(v&&await run(sb.from('idea_rules').insert({rule:v,origin:'team'})))toast('Rule added');return loadAll()}
   if(f.id==='loginForm'){const email=$('email').value.trim().toLowerCase();$('loginMsg').textContent='Sending…';
     const r=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin}});
     $('loginMsg').textContent=r.error?(/not allowed|Database error/i.test(r.error.message)?'That email isn’t on the GainStage list.':'Couldn’t send the link: '+r.error.message):'Check your email for the sign-in link. You can close this tab.';return}

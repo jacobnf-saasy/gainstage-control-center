@@ -120,6 +120,7 @@
 <div class="card"><h2 style="font-size:20px">Sign-up scoreboard</h2><div id="sb" style="margin-top:10px"></div></div>
 <div class="card"><h2 style="font-size:20px">This week’s Live promotion</h2><p class="small soft" style="margin:4px 0 0" id="promoHead"></p><div id="promo" style="margin-top:8px"></div></div>
 </div>
+<div class="card learn" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2 style="font-size:20px">What we’ve ruled out</h2><span class="small soft">Every new idea is checked against this list first</span></div><div class="learnBox" id="learnL"></div></div>
 </section>
 
 <section id="v-calendar" hidden>
@@ -137,6 +138,7 @@
 <div class="row"><label for="oppW" class="small soft">Owner</label><select id="oppW" style="width:auto"></select><button class="pri">Add</button></div>
 </form>
 <div class="opps" id="opps"></div>
+<div class="card learn" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2 style="font-size:20px">What we’ve ruled out</h2><span class="small soft">Every new idea is checked against this list first</span></div><div class="learnBox" id="learnO"></div></div>
 </section>
 
 <section id="v-log" hidden>
@@ -156,5 +158,12 @@
 <div class="toast" id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="/app.js"></script>
+<dialog id="rejDlg" aria-labelledby="rejTitle"><form method="dialog" id="rejForm">
+<h2 id="rejTitle" style="font-size:18px">Reject this idea</h2><p class="small soft" id="rejItem" style="margin:4px 0 12px"></p>
+<fieldset style="border:0;padding:0;margin:0"><legend class="small soft" style="margin-bottom:6px">Why doesn’t it fit? Pick any that apply</legend><div class="row" id="rejChips" style="gap:6px;flex-wrap:wrap"></div></fieldset>
+<label for="rejNote" class="small soft" style="display:block;margin-top:12px">In your words (this is what teaches it the most)</label>
+<textarea id="rejNote" rows="3" style="width:100%" placeholder="e.g. We’ve done gear-shootout topics; members want feedback on their own work, not more gear."></textarea>
+<div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" class="ghost" data-act="rejCancel">Cancel</button><button class="pri" type="submit" value="ok">Reject and teach</button></div>
+</form></dialog>
 </body>
 </html>
