@@ -5,7 +5,7 @@ Wireframe branch only. Nothing here is live.
 ## The flow
 1. **Seed:** each session has its own page. The seed plays in the browser and shows its details. "Download seed" gives the WAV plus a READ_ME.txt (tempo, key, feel, setup, sync-pop instructions).
 2. **Add part:** a "+ Add part" button with a fixed list of instruments. The choice decides which row of the family tree it joins. Rows, nearest the seed first: Drums & percussion, Bass, Guitars, Keys, Lead vocals, Background vocals, Everything else. Several parts of the same kind sit side by side, left to right.
-3. **Each part:** ▶ plays it alone; ☑ adds it to your package.
+3. **Each part:** ▶ plays it alone; ☑ adds it to your package. Notes come only from the player who uploaded it (what they played, gear, tips for mixers). Nobody comments on other people's parts.
 4. **Hear my package:** the seed plus every ticked part play together, in sync, with a small fader and mute for each.
 5. **Download package:** one zip of the original WAVs, each starting at bar 1, plus a READ_ME listing who played what.
 

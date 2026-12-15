@@ -30,17 +30,11 @@ create table os_takes (
   member_id bigint not null,               -- Kajabi member id
   member_name text not null,
   label text,                              -- "Take 1 · brushes"
+  uploader_note text,                      -- notes from the player only; no comments from others
   file_path text not null, preview_path text,
   sample_rate int, bit_depth int, length_sec numeric, starts_at_zero boolean,
   status text not null default 'pending',  -- pending | approved | sent_back
   sent_back_reason text,
-  created_at timestamptz not null default now()
-);
-
-create table os_notes (
-  id uuid primary key default gen_random_uuid(),
-  take_id uuid references os_takes on delete cascade,
-  author_name text not null, body text not null,
   created_at timestamptz not null default now()
 );
 
