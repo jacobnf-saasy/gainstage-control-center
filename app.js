@@ -92,7 +92,7 @@ function sumOver(by,days,m){return days.reduce((t,k)=>t+((by[k]&&by[k][m])||0),0
 function pct(a,b,has){if(has===false)return 'no earlier data';if(!b)return a?'new':'—';const p=Math.round((a-b)/b*100);return (p>0?'+':'')+p+'%'}
 function rSocials(){
   UI.splat=UI.splat||'instagram';UI.srange=UI.srange||30;UI.smetric=UI.smetric||'views';
-  const last=D.sync_runs.slice().sort((a,b)=>a.ran_at<b.ran_at?1:-1)[0];
+  const last=D.sync_runs.filter(r=>r.source==='metricool').slice().sort((a,b)=>a.ran_at<b.ran_at?1:-1)[0];
   const lastDay=D.social_daily.reduce((m,r)=>r.day>m?r.day:m,'');
   $('snapLine').textContent=last?`Metricool · data through ${fmt(parse(lastDay),{month:'short',day:'numeric'})} · synced ${new Date(last.ran_at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}`:'Metricool · not synced yet';
   $('rangeBtns').className='row seg';$('rangeBtns').innerHTML=[14,30,90].map(n=>`<button data-act="srange" data-v="${n}" aria-pressed="${UI.srange===n}">${n} days</button>`).join('');
