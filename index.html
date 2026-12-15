@@ -14,12 +14,16 @@
 <div id="login" class="login" hidden>
 <div class="brand">GAIN<span>STAGE</span></div>
 <h1>Control center</h1>
-<p class="soft">For the GainStage founders. Enter your GainStage email and we’ll send you a sign-in link.</p>
-<form id="loginForm">
+<p class="soft">For the GainStage founders.</p>
+<form id="loginForm" style="display:grid;gap:8px">
 <label for="email" class="small soft">GainStage email</label>
-<input id="email" type="email" autocomplete="email" placeholder="you@gainstagecommunity.com" required>
-<button class="pri">Send sign-in link</button>
+<input id="email" type="email" autocomplete="username" placeholder="you@gainstagecommunity.com" required>
+<label for="pw" class="small soft">Password</label>
+<input id="pw" type="password" autocomplete="current-password" placeholder="Your password">
+<button class="pri">Sign in</button>
 </form>
+<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="ghost" type="button" id="linkBtn" style="min-height:36px;font-size:13px">Email me a sign-in link instead</button></div>
+<p class="small soft" style="margin-top:8px">First time here, or forgot your password? Use the sign-in link. Once you’re in, you can set a password.</p>
 <p id="loginMsg" class="small" style="margin-top:12px"></p>
 </div>
 
@@ -29,7 +33,7 @@
 <div class="brand">GAIN<span>STAGE</span> <span style="font-family:Inter;font-size:14px;font-weight:500;letter-spacing:0;color:var(--soft)">control center</span></div>
 <div class="toprow">
 <div class="who" role="group" aria-label="Whose view" id="whoBtns"></div>
-<button class="ghost" data-act="signout" style="min-height:36px;font-size:13px">Sign out</button>
+<button class="ghost" data-act="pwOpen" style="min-height:36px;font-size:13px">Password</button><button class="ghost" data-act="signout" style="min-height:36px;font-size:13px">Sign out</button>
 </div>
 </div>
 <nav class="tabs" aria-label="Sections">
@@ -169,8 +173,6 @@
 </main>
 </div>
 <div class="toast" id="toast" role="status"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="/app.js"></script>
 <dialog id="rejDlg" aria-labelledby="rejTitle"><form method="dialog" id="rejForm">
 <h2 id="rejTitle" style="font-size:18px">Reject this idea</h2><p class="small soft" id="rejItem" style="margin:4px 0 12px"></p>
 <fieldset style="border:0;padding:0;margin:0"><legend class="small soft" style="margin-bottom:6px">Why doesn’t it fit? Pick any that apply</legend><div class="row" id="rejChips" style="gap:6px;flex-wrap:wrap"></div></fieldset>
@@ -178,5 +180,16 @@
 <textarea id="rejNote" rows="3" style="width:100%" placeholder="e.g. We’ve done gear-shootout topics; members want feedback on their own work, not more gear."></textarea>
 <div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" class="ghost" data-act="rejCancel">Cancel</button><button class="pri" type="submit" value="ok">Reject and teach</button></div>
 </form></dialog>
+<dialog id="pwDlg" aria-labelledby="pwTitle"><form method="dialog" id="pwForm" style="display:grid;gap:8px">
+<h2 id="pwTitle" style="font-size:18px">Set a password</h2>
+<p class="small soft" id="pwWhy" style="margin:0 0 6px">Next time you can sign in with your email and this password, no email link needed.</p>
+<input type="email" autocomplete="username" id="pwUser" hidden>
+<label for="pw1" class="small soft">New password (at least 8 characters)</label><input id="pw1" type="password" autocomplete="new-password" minlength="8" required>
+<label for="pw2" class="small soft">Same password again</label><input id="pw2" type="password" autocomplete="new-password" minlength="8" required>
+<p class="small" id="pwMsg" style="margin:0"></p>
+<div class="row" style="justify-content:flex-end;margin-top:6px"><button type="button" class="ghost" data-act="pwLater">Not now</button><button class="pri" type="submit">Save password</button></div>
+</form></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/app.js"></script>
 </body>
 </html>

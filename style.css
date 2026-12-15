@@ -192,8 +192,8 @@ main{max-width:1320px;margin:auto;padding:24px 20px 64px}
 .prow .nums{text-align:right;font-size:13px;color:var(--soft);white-space:nowrap}
 .prow .nums b{color:var(--ink)}
 .tip{position:absolute;pointer-events:none;background:#0C0E0D;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;max-width:280px;z-index:4}
-dialog#rejDlg{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(520px,92vw)}
-dialog#rejDlg::backdrop{background:rgba(0,0,0,.6)}
+dialog#pwDlg,dialog#rejDlg{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(520px,92vw)}
+dialog#pwDlg::backdrop,dialog#rejDlg::backdrop{background:rgba(0,0,0,.6)}
 dialog#rejDlg textarea{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
 .rchip{min-height:34px;font-size:13px;padding:0 12px;border-radius:99px}
 .rchip[aria-pressed=true]{background:var(--amberBg);color:var(--amber);border-color:var(--amber)}

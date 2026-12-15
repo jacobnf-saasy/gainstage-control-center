@@ -295,6 +295,8 @@ async function refresh(kind,btn){const k=kind==='lives'?'live':'post';
 
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||!me)return;const a=b.dataset.act,id=b.dataset.id;
   if(a==='who'){UI.who=b.dataset.v;saveUI();render();return}
+  if(a==='pwOpen'){return openPw(false)}
+  if(a==='pwLater'){try{sessionStorage.setItem('gs-pw-later','1')}catch(e){}$('pwDlg').close();return}
   if(a==='signout'){await sb.auth.signOut();location.reload();return}
   if(a==='check'){await run(sb.from('tasks').update({done:b.checked}).eq('id',id));if(b.checked)toast('Logged to the action log');return loadAll()}
   if(a==='deltask'){e.preventDefault();await run(sb.from('tasks').delete().eq('id',id));return loadAll()}
@@ -340,9 +342,17 @@ document.addEventListener('keydown',e=>{const t=e.target;if(t.dataset&&(t.datase
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
   if(f.id==='rejForm'){if(await saveReject())$('rejDlg').close();return}
   if(f.classList.contains('learnAdd')){const v=f.rule.value.trim();if(v&&await run(sb.from('idea_rules').insert({rule:v,origin:'team'})))toast('Rule added');return loadAll()}
-  if(f.id==='loginForm'){const email=$('email').value.trim().toLowerCase();$('loginMsg').textContent='Sending…';
-    const r=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin}});
-    $('loginMsg').textContent=r.error?(/not allowed|Database error/i.test(r.error.message)?'That email isn’t on the GainStage list.':'Couldn’t send the link: '+r.error.message):'Check your email for the sign-in link. You can close this tab.';return}
+  if(f.id==='loginForm'){const email=$('email').value.trim().toLowerCase(),pw=$('pw').value;
+    if(!pw){return sendLink()}
+    $('loginMsg').textContent='Signing in…';const r=await sb.auth.signInWithPassword({email,password:pw});
+    if(r.error){$('loginMsg').textContent=/invalid/i.test(r.error.message)?'That email and password don’t match. If you haven’t set a password yet, use the sign-in link.':'Couldn’t sign in: '+r.error.message;return}
+    $('loginMsg').textContent='';return}
+  if(f.id==='pwForm'){const p1=$('pw1').value,p2=$('pw2').value;
+    if(p1.length<8){$('pwMsg').textContent='Use at least 8 characters.';return}
+    if(p1!==p2){$('pwMsg').textContent='Those two don’t match.';return}
+    $('pwMsg').textContent='Saving…';const r=await sb.auth.updateUser({password:p1,data:{has_password:true}});
+    if(r.error){$('pwMsg').textContent='Couldn’t save: '+r.error.message;return}
+    $('pwDlg').close();toast('Password saved. Next time, sign in with your email and password.');return}
   if(!me)return;const val=id=>{const el=$(id);const v=el.value.trim();el.value='';return v};
   if(f.dataset.form==='task'){const v=f.querySelector('input').value.trim();if(v){await run(sb.from('tasks').insert({owner:f.dataset.who,text:v,source:'manual'}))}}
   else if(f.id==='ideaForm'){const v=val('ideaIn');if(v)await run(sb.from('live_ideas').insert({title:v,why:'Added by hand.',sources:['Founder idea']}))}
@@ -357,6 +367,11 @@ document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.clo
 document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('[data-drop]');if(d){e.preventDefault();d.classList.remove('over');const id=e.dataTransfer.getData('text/plain');if(d.dataset.cal==='social')placeSocial(id,d.dataset.drop);else placeIdea(id,d.dataset.drop)}});
 addEventListener('hashchange',render);
 
+async function sendLink(){const email=$('email').value.trim().toLowerCase();if(!email){$('loginMsg').textContent='Enter your GainStage email first.';return}
+  $('loginMsg').textContent='Sending…';const r=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin,shouldCreateUser:true}});
+  $('loginMsg').textContent=r.error?(/not allowed|Database error/i.test(r.error.message)?'That email isn’t on the GainStage list.':'Couldn’t send the link: '+r.error.message):'Check your email for the sign-in link. You can close this tab.'}
+$('linkBtn').addEventListener('click',sendLink);
+function openPw(first){$('pwTitle').textContent=first?'Set a password':'Change your password';$('pwWhy').hidden=!first;$('pw1').value='';$('pw2').value='';$('pwMsg').textContent='';$('pwDlg').showModal()}
 async function start(session){
   if(!session){$('login').hidden=false;$('app').hidden=true;return}
   const email=(session.user.email||'').toLowerCase();
@@ -365,6 +380,8 @@ async function start(session){
   me=r.data.handle;$('login').hidden=true;$('app').hidden=false;
   if(!localStorage.getItem('gs-cc-ui')){UI.who=me}
   await loadAll();
+  $('pwUser').value=email;
+  const md=session.user.user_metadata||{};if(!md.has_password&&!sessionStorage.getItem('gs-pw-later'))setTimeout(()=>openPw(true),600);
   sb.channel('gs-all').on('postgres_changes',{event:'*',schema:'public'},()=>{reloadSoon();$('conn').textContent='Live · synced'}).subscribe(s=>{$('conn').textContent=s==='SUBSCRIBED'?'Live · synced':''});
 }
 let started=false;
