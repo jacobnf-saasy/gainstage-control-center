@@ -43,7 +43,43 @@ function snapshot(){return (D.social_snapshots||[])[0]}
 function nextTue(){const d=new Date(today);while(d.getDay()!==2)d.setDate(d.getDate()+1);return d}
 const people=()=>UI.who==='both'?HANDLES():[UI.who];
 
-function rToday(){
+function paidOn(dk){return D.kajabi_members.filter(m=>m.amount>0&&(m.plan==='monthly'||m.plan==='annual')&&key(new Date(m.joined_at))<=dk&&(!m.cancelled_at||String(m.cancelled_at).slice(0,10)>dk)&&(m.status==='active'||m.cancelled_at)).length}
+function rClimb(){const el=$('climb');if(!el)return;
+  const goals=(setting('member_goals')||[{date:'2027-03-01',target:100},{date:'2027-07-01',target:200}]).slice().sort((a,b)=>a.date<b.date?-1:1);
+  const now=D.kajabi_members.filter(m=>m.status==='active').length,tk=key(today);
+  const g=goals.find(x=>x.date>=tk&&x.target>now)||goals[goals.length-1];
+  const daysLeft=Math.max(1,Math.round((parse(g.date)-parse(tk))/864e5)),need=Math.max(0,g.target-now),perWk=need/(daysLeft/7);
+  const d28=new Date(today);d28.setDate(d28.getDate()-28);const recent=Math.max(0,paidOn(tk)-paidOn(key(d28)))/4;
+  const step=now<50?5:10,nextM=Math.floor(now/step)*step+step,prevM=nextM-step;
+  // chart
+  const sm=innerWidth<760,W=sm?520:1000,H=sm?360:340,L=sm?40:46,R=sm?28:24,T=sm?44:40,Bm=34,start=parse('2026-08-25'),end=parse(goals[goals.length-1].date),ymax=Math.ceil(goals[goals.length-1].target*1.1/10)*10;
+  const x=d=>L+(d-start)/(end-start)*(W-L-R),y=v=>T+(1-v/ymax)*(H-T-Bm);
+  let grid='';for(let v=0;v<=ymax;v+=10){const big=v%100===0&&v>0,mid=v%50===0;
+    grid+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${big?'#F2B44A':mid?'#2A332D':'#1C221E'}" stroke-width="${big?1.5:1}" ${big?'stroke-dasharray="2 4"':''}/>`;
+    grid+=`<line x1="${L-6}" x2="${L}" y1="${y(v)}" y2="${y(v)}" stroke="#3A443D"/>`;
+    if(mid)grid+=`<text x="${L-10}" y="${y(v)+4}" text-anchor="end" font-size="${big?15:11}" font-weight="${big?700:400}" fill="${big?'#F2B44A':'#7C877F'}">${v}</text>`}
+  let months='';const md=new Date(start.getFullYear(),start.getMonth()+1,1);let mi=0;while(md<=end){if(!sm||mi%2===0)months+=`<text x="${x(md)}" y="${H-10}" text-anchor="middle" font-size="12" fill="#7C877F">${md.toLocaleDateString(undefined,{month:'short'})}</text><line x1="${x(md)}" x2="${x(md)}" y1="${H-Bm}" y2="${H-Bm+5}" stroke="#3A443D"/>`;md.setMonth(md.getMonth()+1);mi++}
+  const pts=[];const d=new Date(start);while(d<=today){pts.push([x(d),y(paidOn(key(d)))]);d.setDate(d.getDate()+1)}
+  const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' '),area=line+` L${pts[pts.length-1][0].toFixed(1)} ${y(0)} L${L} ${y(0)} Z`;
+  const tx=x(today),ty=y(now);let target=`M${tx} ${ty}`;goals.filter(q=>q.date>=tk).forEach(q=>target+=` L${x(parse(q.date))} ${y(q.target)}`);
+  const flags=goals.map(q=>{const gx=x(parse(q.date)),gy=y(q.target),done=now>=q.target;return `<g><line x1="${gx}" x2="${gx}" y1="${gy}" y2="${y(0)}" stroke="#F2B44A" stroke-opacity=".35" stroke-dasharray="3 4"/><circle cx="${gx}" cy="${gy}" r="${q.target>=200?13:11}" fill="${done?'#3BD07A':'#2A2212'}" stroke="#F2B44A" stroke-width="2.5"/><text x="${gx}" y="${gy+5}" text-anchor="middle" font-size="12" font-weight="700" fill="#F2B44A">${done?'✓':''}</text><text x="${gx-18}" y="${gy-20}" text-anchor="end" font-size="20" font-weight="700" fill="#F2B44A">${q.target}</text><text x="${gx-18}" y="${gy-4}" text-anchor="end" font-size="12" fill="#C9B68A">by ${parse(q.date).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</text></g>`}).join('');
+  const svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${now} paid members now; goals ${goals.map(q=>q.target+' by '+q.date).join(', ')}">
+    <defs><linearGradient id="cg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3BD07A" stop-opacity=".45"/><stop offset="1" stop-color="#3BD07A" stop-opacity="0"/></linearGradient></defs>
+    ${grid}${months}
+    <path d="${target}" fill="none" stroke="#F2B44A" stroke-width="2.5" stroke-dasharray="8 7" stroke-linecap="round"/>
+    <path d="${area}" fill="url(#cg)"/><path d="${line}" fill="none" stroke="#3BD07A" stroke-width="3" stroke-linejoin="round"/>
+    ${flags}
+    <circle cx="${tx}" cy="${ty}" r="14" fill="#3BD07A" opacity=".22"><animate attributeName="r" values="10;18;10" dur="2.4s" repeatCount="indefinite"/></circle>
+    <circle cx="${tx}" cy="${ty}" r="7" fill="#3BD07A" stroke="#0F1311" stroke-width="2"/>
+    <text x="${tx+12}" y="${ty-12}" font-size="18" font-weight="700" fill="#3BD07A">${now} today</text>
+  </svg>`;
+  const ok=recent>=perWk;
+  el.innerHTML=`<div><div class="eyebrow">Paid members</div><div class="big">${now}</div><div class="lbl">paying today (comps and gifts not counted)</div>
+    <div class="goal"><b>${need}</b> to go to <b>${g.target}</b> by <b>${parse(g.date).toLocaleDateString(undefined,{month:'long',day:'numeric'})}</b> · ${daysLeft} days</div>
+    <div class="pace">Pace needed: <b>${perWk.toFixed(1)}</b> new paid members a week.<br>Last 4 weeks: <span class="${ok?'ok':'behind'}"><b>${recent.toFixed(1)}</b> a week</span>${ok?' · on pace':' · we need to speed up'}</div>
+    <div class="next small"><span>Next stop: <b>${nextM}</b> · ${nextM-now} away</span><div class="bar"><i style="width:${(now-prevM)/step*100}%"></i></div></div></div>
+    <div>${svg}</div>`}
+function rToday(){rClimb();
   $('dateLine').textContent=fmt(today,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
   const open=D.tasks.filter(t=>!t.done),pend=D.inbox.filter(i=>i.status==='pending'),nt=nextTue(),L=D.lives.find(l=>l.live_date===key(nt));
   $('miniStrip').innerHTML=[['Open to-dos',open.length],['Waiting for approval',pend.length],['Done and logged',D.action_log.length],['Next Live',fmt(nt,{month:'short',day:'numeric'})+(L?'':' · topic open')]]
@@ -366,6 +402,7 @@ document.addEventListener('dragover',e=>{const d=e.target.closest&&e.target.clos
 document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.closest('[data-drop]');if(d&&!d.contains(e.relatedTarget))d.classList.remove('over')});
 document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('[data-drop]');if(d){e.preventDefault();d.classList.remove('over');const id=e.dataTransfer.getData('text/plain');if(d.dataset.cal==='social')placeSocial(id,d.dataset.drop);else placeIdea(id,d.dataset.drop)}});
 addEventListener('hashchange',render);
+let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(me&&(location.hash||'#today')==='#today')rClimb()},250)});
 
 async function sendLink(){const email=$('email').value.trim().toLowerCase();if(!email){$('loginMsg').textContent='Enter your GainStage email first.';return}
   $('loginMsg').textContent='Sending…';const r=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin,shouldCreateUser:true}});
