@@ -60,9 +60,22 @@
 </section>
 
 <section id="v-overview" hidden>
-<div class="head"><div><div class="eyebrow">Live from this app’s database</div><h1>Is GainStage healthier than last week?</h1></div></div>
+<div class="head"><div><div class="eyebrow" id="bizLine">Live from this app’s database</div><h1>Is GainStage healthier than last week?</h1></div></div>
 <div class="alert" id="decisions"></div>
 <div class="strip" id="bigStrip"></div>
+<div class="card" style="margin-bottom:14px">
+<div class="row" style="justify-content:space-between"><h2 style="font-size:20px" id="bizTitle">Day by day</h2><div class="row seg" role="group" aria-label="Range" id="bizRange"></div></div>
+<div class="row seg" role="group" aria-label="Metric" id="bizMetric" style="margin-top:10px;flex-wrap:wrap"></div>
+<div class="chart" id="bizChart" role="img" aria-label="Business chart"></div>
+<div class="axis" id="bizAxis"></div>
+<div class="legend small soft"><span><i class="lg mpost"></i> someone paid that day</span><span><i class="lg mlive"></i> Live night</span><span>Hover or tap a bar for details</span></div>
+<p class="small" id="bizNote" style="margin:8px 0 0"></p>
+</div>
+<div class="two">
+<div class="card"><h2 style="font-size:20px">Members</h2><p class="small soft" id="memSum" style="margin:4px 0 8px"></p><div id="memList"></div></div>
+<div class="card"><h2 style="font-size:20px">Where Live sign-ups come from</h2><p class="small soft" style="margin:4px 0 8px" id="srcNote"></p><div id="srcBars"></div>
+<h3 style="font-family:Inter;font-size:15px;font-weight:600;margin-top:16px">Community, week by week</h3><div id="commWeeks" style="margin-top:6px"></div></div>
+</div>
 <div class="cats" id="cats"></div>
 </section>
 

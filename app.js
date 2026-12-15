@@ -17,9 +17,9 @@ const fh=h=>(h%12||12)+(h<12?' AM':' PM');
 const flame='<svg viewBox="0 0 12 14" aria-hidden="true"><path d="M6 0C7 3 11 5 11 9a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-8z" fill="#F2B44A"/></svg>';
 const CAD=[{off:-3,when:'Sat 1 PM',what:'Promo reel with “comment LIVE”',where:'IG · TikTok · FB',p:'Live'},{off:-2,when:'Sun',what:'Email to the list',where:'Email',p:'Live'},{off:-2,when:'Sun 3 PM',what:'Value post: member story or teaching carousel',where:'IG · FB',p:'Value'},{off:-1,when:'Mon 12 PM',what:'Value post: quick tip',where:'IG · TikTok · FB',p:'Value'},{off:-1,when:'Mon',what:'Story with the sign-up link',where:'IG',p:'Live'},{off:0,when:'Tue noon',what:'Reminder story',where:'IG · TikTok',p:'Live'},{off:0,when:'Tue 7:30',what:'“Starting in an hour” story',where:'IG',p:'Live'},{off:1,when:'Wed',what:'Value: full replay',where:'YouTube',p:'Value'},{off:2,when:'Thu 1 PM',what:'Value: quick-tip clip from the Live',where:'IG · TikTok · FB · Shorts',p:'Value'}];
 const ASTAT=['unchecked','raw','edited','approved','scheduled','posted'];
-const TABLES=['allowed_users','tasks','inbox','action_log','lives','live_ideas','promo_checks','signup_sources','post_ideas','assets','social_posts','social_snapshots','events','opportunities','platform_items','platform_updates','settings','social_daily','social_content','sync_runs','idea_feedback','idea_rules','idea_requests'];
-const ORDER={allowed_users:'sort',tasks:'created_at',inbox:'created_at',action_log:'done_at',lives:'live_date',live_ideas:'created_at',post_ideas:'created_at',assets:'name',social_posts:'post_date',social_snapshots:'captured_on',events:'event_date',opportunities:'created_at',idea_feedback:'created_at',idea_rules:'created_at',idea_requests:'created_at',platform_items:'sort',platform_updates:'update_date'};
-const DESC={action_log:1,social_snapshots:1,platform_updates:1,live_ideas:1,post_ideas:1,opportunities:1,idea_feedback:1};
+const TABLES=['allowed_users','tasks','inbox','action_log','lives','live_ideas','promo_checks','signup_sources','post_ideas','assets','social_posts','social_snapshots','events','opportunities','platform_items','platform_updates','settings','social_daily','social_content','sync_runs','idea_feedback','idea_rules','idea_requests','biz_daily','kajabi_members','kajabi_signups','community_weekly'];
+const ORDER={allowed_users:'sort',tasks:'created_at',inbox:'created_at',action_log:'done_at',lives:'live_date',live_ideas:'created_at',post_ideas:'created_at',assets:'name',social_posts:'post_date',social_snapshots:'captured_on',events:'event_date',opportunities:'created_at',idea_feedback:'created_at',idea_rules:'created_at',idea_requests:'created_at',biz_daily:'day',kajabi_members:'joined_at',kajabi_signups:'submitted_at',community_weekly:'week_start',platform_items:'sort',platform_updates:'update_date'};
+const DESC={action_log:1,social_snapshots:1,platform_updates:1,live_ideas:1,post_ideas:1,opportunities:1,idea_feedback:1,kajabi_members:1,community_weekly:1};
 const D={};const UI={who:'both',mon:null,smon:null,sel:null,ssel:null,openDay:null,stab:'assets'};
 try{Object.assign(UI,JSON.parse(localStorage.getItem('gs-cc-ui')||'{}'));}catch(e){}
 const saveUI=()=>{try{localStorage.setItem('gs-cc-ui',JSON.stringify({who:UI.who,stab:UI.stab}))}catch(e){}};
@@ -56,6 +56,32 @@ function rToday(){
     <button class="pri" data-act="approve" data-id="${i.id}">Approve</button><button class="ghost" data-act="dismiss" data-id="${i.id}">Dismiss</button></div></div>`).join('')||'<p class="empty">All caught up.</p>';
 }
 
+const BIZM={mrr:['MRR','$'],live_signups:['Live sign-ups',''],new_contacts:['New contacts',''],community_active:['Community active',''],revenue:['Cash collected','$']};
+function rBizChart(B,byDay){UI.bm=UI.bm||'live_signups';UI.br=UI.br||90;
+  $('bizRange').innerHTML=[30,90,0].map(n=>`<button data-act="br" data-v="${n}" aria-pressed="${UI.br===n}">${n?n+' days':'Since launch'}</button>`).join('');
+  $('bizMetric').innerHTML=Object.entries(BIZM).map(([k,[l]])=>`<button data-act="bm" data-v="${k}" aria-pressed="${UI.bm===k}">${l}</button>`).join('');
+  const start=UI.br?key(new Date(today.getFullYear(),today.getMonth(),today.getDate()-UI.br)):(B.find(r=>Number(r.mrr)>0||r.live_signups>0)||B[0]||{}).day;
+  const R=B.filter(r=>r.day>=start),m=UI.bm,[lab,u]=BIZM[m],vals=R.map(r=>Number(r[m]||0)),mx=Math.max(1,...vals),lives=new Set(D.lives.map(l=>l.live_date));
+  $('bizTitle').textContent=lab+' per day';
+  $('bizChart').innerHTML=R.map((r,i)=>{const v=vals[i],tip=`${fmt(parse(r.day),{weekday:'short',month:'short',day:'numeric'})}: ${u}${v.toLocaleString()} ${lab.toLowerCase()}${r.payments?` · ${r.payments} payment${r.payments>1?'s':''}`:''}${lives.has(r.day)?' · Live night':''}`;
+    return `<div class="col ${r.payments?'p':''}" title="${esc(tip)}" aria-label="${esc(tip)}"><div class="bar" style="height:${v/mx*100}%"></div><div class="mk">${r.payments?'<i class="mpost"></i>':''}${lives.has(r.day)?'<i class="mlive"></i>':''}</div></div>`}).join('');
+  if(R.length)$('bizAxis').innerHTML=`<span>${fmt(parse(R[0].day),{month:'short',day:'numeric'})}</span><span>${fmt(parse(R[Math.floor(R.length/2)].day),{month:'short',day:'numeric'})}</span><span>${fmt(parse(R[R.length-1].day),{month:'short',day:'numeric'})}</span>`;
+  // what happens around Lives: sign-ups in the 6 days before each Live vs other days
+  if(m==='live_signups'){const pre=new Set();D.lives.forEach(l=>{for(let i=0;i<7;i++){const d=parse(l.live_date);d.setDate(d.getDate()-i);pre.add(key(d))}});
+    const a=R.filter(r=>pre.has(r.day)),b=R.filter(r=>!pre.has(r.day)),av=l=>l.length?(l.reduce((t,r)=>t+r.live_signups,0)/l.length).toFixed(2):'0';
+    $('bizNote').innerHTML=`Days in the week leading up to a scheduled Live averaged <b>${av(a)}</b> sign-ups; other days <b>${av(b)}</b>. Founder and test sign-ups are left out.`}
+  else if(m==='community_active')$('bizNote').innerHTML='<span class="soft">Kajabi’s daily active members. Kept since Nov 3; it builds forward from here.</span>';
+  else if(m==='mrr')$('bizNote').innerHTML='<span class="soft">Net MRR from Kajabi: annual plans count as $32.50 a month.</span>';
+  else $('bizNote').textContent='';}
+function rMembers(){const M=D.kajabi_members,act=M.filter(m=>m.status==='active'),comp=M.filter(m=>m.status==='comp'),gift=M.filter(m=>m.status==='gift'),canc=M.filter(m=>m.status==='cancelled');
+  $('memSum').textContent=`${act.length} paying · ${gift.length} gifted · ${comp.length} comped · ${canc.length} cancelled or moved plan`;
+  $('memList').innerHTML=`<div class="plist">${M.filter(m=>m.status!=='comp').slice(0,12).map(m=>`<div class="prow"><span class="soft small">${fmt(new Date(m.joined_at),{month:'short',day:'numeric'})}</span><span>${esc(m.name||'Member')}</span><span class="nums">${m.status==='active'?`<b>${m.plan==='annual'?'Annual':'Monthly'}</b>`:m.status==='gift'?'Gift':'<span style="color:var(--amber)">Cancelled</span>'}</span></div>`).join('')}</div>`}
+function rSources(){const S=D.kajabi_signups.filter(s=>!s.is_test&&s.source),by={};S.forEach(s=>by[s.source]=(by[s.source]||0)+1);
+  const v=Object.entries(by).sort((a,b)=>b[1]-a[1]),tot=S.length,mx=(v[0]||[0,1])[1];
+  const first=S.map(s=>s.submitted_at).sort()[0];
+  $('srcNote').textContent=tot?`${tot} sign-ups that answered “Where did you hear about us?” since ${fmt(new Date(first),{month:'short',day:'numeric'})}. Small numbers: read as a signal.`:'No tagged sign-ups yet.';
+  $('srcBars').innerHTML=v.map(([s,n],i)=>`<div style="margin-bottom:8px"><div class="row" style="justify-content:space-between;font-size:14px"><span>${esc(s)}</span><span><b>${n}</b> <span class="soft">· ${Math.round(n/tot*100)}%</span></span></div><div style="height:12px;border-radius:6px;background:#202622;margin-top:4px"><div style="height:12px;border-radius:6px;width:${n/mx*100}%;background:${i===0?'var(--green)':'#2F6B48'}"></div></div></div>`).join('');
+  $('commWeeks').innerHTML=`<div class="plist">${D.community_weekly.slice(0,6).map(w=>`<div class="prow"><span class="soft small">${fmt(parse(w.week_start),{month:'short',day:'numeric'})}</span><span><b>${w.messages}</b> messages · ${w.rsvps} RSVPs</span><span class="nums">${w.new_members} new</span></div>`).join('')}</div>`}
 function rOverview(){
   const nt=nextTue(),L=D.lives.find(l=>l.live_date===key(nt)),pend=D.inbox.filter(i=>i.status==='pending').length,cad=setting('cadence_approved')===true;
   const wk=new Date(today);wk.setDate(wk.getDate()+7);const wkPosts=D.social_posts.filter(p=>{const d=parse(p.post_date);return d>=new Date(today.getFullYear(),today.getMonth(),today.getDate())&&d<=wk}).length;
@@ -66,10 +92,28 @@ function rOverview(){
   if(!wkPosts)items.push(['Socials','Nothing is on the social calendar for the next 7 days.']);
   const unchecked=D.assets.filter(a=>a.status==='unchecked').length;if(unchecked)items.push(['Assets',`${unchecked} Dropbox clips haven’t been checked (edited? already posted?).`]);
   $('decisions').innerHTML=`<h2>NEEDS A DECISION · ${items.length}</h2>`+(items.map(([a,b])=>`<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')||'<div><span>Nothing waiting. Nice.</span></div>');
-  const s=snapshot();const ig=s?s.data.platforms.find(p=>p.name==='Instagram'):null,tk=s?s.data.platforms.find(p=>p.name==='TikTok'):null;
-  $('bigStrip').innerHTML=[['MRR','—','Kajabi connects next'],['Paid members','—','Kajabi connects next'],['Instagram followers',ig?ig.audience.toLocaleString():'—',s?'Metricool, as of '+fmt(parse(s.captured_on),{month:'short',day:'numeric'}):''],['TikTok followers',tk?tk.audience.toLocaleString():'—',s?'Metricool snapshot':''],['Done this week',D.action_log.filter(l=>new Date(l.done_at)>new Date(Date.now()-7*864e5)).length,'from the action log']]
-    .map(([l,n,x])=>`<div class="card stat"><div class="l">${esc(l)}</div><div class="n">${esc(n)}</div><div class="l">${esc(x)}</div></div>`).join('');
-  const cats=[['Social & content','Lee',`${D.social_posts.length} posts on the calendar · ${D.post_ideas.filter(p=>p.status==='active').length} ideas`],['Assets','Jake + Lee',`${D.assets.length} clips · ${D.assets.filter(a=>a.status==='posted').length} marked posted`],['Lives','Jake + Lee',`${D.lives.filter(l=>parse(l.live_date)>=today).length} upcoming scheduled · ${D.live_ideas.filter(i=>i.status==='active').length} ideas`],['Opportunities','Jake + Lee',`${D.opportunities.filter(o=>o.state==='open').length} open`],['Revenue & members','Reported from Kajabi','Not connected yet'],['Community','Jim','Not connected yet']];
+  const B=D.biz_daily.slice().sort((x,y)=>x.day<y.day?-1:1),last=B[B.length-1]||{},byDay={};B.forEach(r=>byDay[r.day]=r);
+  const ago=n=>{const d=new Date(today);d.setDate(d.getDate()-n);return byDay[key(d)]||{}};
+  const sumN=(f,a,b)=>{let t=0;for(let i=a;i<b;i++){const r=ago(i);t+=Number(r[f]||0)}return t};
+  const paid=D.kajabi_members.filter(m=>m.status==='active'),ann=paid.filter(m=>m.plan==='annual').length,mon=paid.filter(m=>m.plan==='monthly').length;
+  const money=n=>{const v=Number(n||0);return '$'+v.toLocaleString(undefined,{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2})};
+  const dlt=(a,b,u='')=>{const d=Math.round((a-b)*100)/100;return d===0?'no change':(d>0?'+':'−')+u+Math.abs(d).toLocaleString()};
+  const m30=ago(30).mrr||0,su30=sumN('live_signups',0,30),su60=sumN('live_signups',30,60),ca7=sumN('community_active',0,7),ca14=sumN('community_active',7,14);
+  const mStart=key(new Date(today.getFullYear(),today.getMonth(),1)),pStart=key(new Date(today.getFullYear(),today.getMonth()-1,1)),pSame=key(new Date(today.getFullYear(),today.getMonth()-1,today.getDate()));
+  const cashM=B.filter(r=>r.day>=mStart).reduce((t,r)=>t+Number(r.revenue),0),cashP=B.filter(r=>r.day>=pStart&&r.day<=pSame).reduce((t,r)=>t+Number(r.revenue),0);
+  const lastPaid=D.kajabi_members.filter(m=>m.amount>0&&m.status!=='cancelled').map(m=>m.joined_at).sort().pop();
+  const ks=D.sync_runs.filter(r=>r.source==='kajabi').sort((x,y)=>x.ran_at<y.ran_at?1:-1)[0];
+  $('bizLine').textContent=ks?`Kajabi · synced ${new Date(ks.ran_at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}`:'Kajabi · not synced yet';
+  $('bigStrip').innerHTML=[
+    ['MRR',money(last.mrr),`${dlt(Number(last.mrr||0),Number(m30),'$')} vs 30 days ago`],
+    ['Paying members',paid.length,`${ann} annual · ${mon} monthly${lastPaid?` · last joined ${fmt(new Date(lastPaid),{month:'short',day:'numeric'})}`:''}`],
+    ['Cash this month',money(cashM),`${money(cashP)} by this day last month`],
+    ['Live sign-ups, 30 days',su30,`${dlt(su30,su60)} vs the 30 before`],
+    ['Active members a day',(ca7/7).toFixed(1),`last 7 days · ${(ca14/7).toFixed(1)} the week before`],
+    ['Road to 1,000',`${Math.max(0,1000-paid.length).toLocaleString()} to go`,`${(paid.length/10).toFixed(1)}% of the way`]
+  ].map(([l,n,x])=>`<div class="card stat"><div class="l">${esc(l)}</div><div class="n">${esc(String(n))}</div><div class="l">${esc(x)}</div></div>`).join('');
+  rBizChart(B,byDay);rMembers();rSources();
+  const cats=[['Social & content','Lee',`${D.social_posts.length} posts on the calendar · ${D.post_ideas.filter(p=>p.status==='active').length} ideas`],['Assets','Jake + Lee',`${D.assets.length} clips · ${D.assets.filter(a=>a.status==='posted').length} marked posted`],['Lives','Jake + Lee',`${D.lives.filter(l=>parse(l.live_date)>=today).length} upcoming scheduled · ${D.live_ideas.filter(i=>i.status==='active').length} ideas`],['Opportunities','Jake + Lee',`${D.opportunities.filter(o=>o.state==='open').length} open`],['Revenue & members','Reported from Kajabi',`${D.kajabi_members.filter(m=>m.status==='active').length} paying · synced nightly`],['Community','Reported from Kajabi',`${(D.community_weekly[0]||{}).messages??'—'} messages last week`]];
   $('cats').innerHTML=cats.map(([t,o,d])=>`<div class="card"><h3>${esc(t)}</h3><div class="own">${esc(o)}</div><p class="small soft" style="margin:8px 0 0">${esc(d)}</p></div>`).join('')+
     `<div class="card"><h3>What’s still open</h3><div class="lag">${D.tasks.filter(t=>!t.done).slice(0,4).map(t=>`<div><span>${esc(t.text)}</span><span class="soft">${NAME[t.owner]}</span></div>`).join('')||'<div><span class="soft">Nothing open</span></div>'}</div></div>`;
 }
@@ -171,7 +215,7 @@ function rLives(){rLearn();
     <label>Guest<input id="edGuest" value="${esc(L?.guest||'')}" placeholder="Guest"></label>
     <label>Notes<input id="edNotes" value="${esc(L?.notes||'')}" placeholder="Notes"></label>
     <div class="row"><button class="pri" data-act="saveDay">Save</button>${L?'<button class="ghost" data-act="clearDay">Clear this day</button>':''}<button class="ghost" data-act="closeDay">Close</button></div></div>`:'';
-  const S=D.signup_sources;
+  const S=D.kajabi_signups.filter(x=>!x.is_test&&x.source).map(x=>({source:x.source,signups:1}));
   $('sb').innerHTML=S.length?(()=>{const by={};S.forEach(x=>by[x.source]=(by[x.source]||0)+x.signups);const v=Object.entries(by).sort((a,b)=>b[1]-a[1]);const tot=v.reduce((a,x)=>a+x[1],0),mx=v[0][1]||1;
     return v.map(([s,n],i)=>`<div style="margin-bottom:8px"><div class="row" style="justify-content:space-between;font-size:14px"><span>${esc(s)}</span><span><b>${n}</b> <span class="soft">· ${Math.round(n/tot*100)}%</span></span></div><div style="height:12px;border-radius:6px;background:#202622;margin-top:4px"><div style="height:12px;border-radius:6px;width:${n/mx*100}%;background:${i===0?'var(--green)':'#2F6B48'}"></div></div></div>`).join('')})()
     :'<p class="empty">No sign-up data yet. It fills in once each place we share the Live link uses its own tagged link or comment keyword, so we can count where people came from.</p>';
@@ -264,6 +308,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   if(a==='rchip'){const v=b.dataset.v,S=UI.rej.sel;S.has(v)?S.delete(v):S.add(v);b.setAttribute('aria-pressed',S.has(v));return}
   if(a==='rejCancel'){UI.rej=null;$('rejDlg').close();return}
   if(a==='ruleToggle'){const r=D.idea_rules.find(x=>x.id===id);await run(sb.from('idea_rules').update({active:!r.active,updated_at:new Date().toISOString()}).eq('id',id));return loadAll()}
+  if(a==='br'){UI.br=Number(b.dataset.v);return render()}
+  if(a==='bm'){UI.bm=b.dataset.v;return render()}
   if(a==='srange'){UI.srange=Number(b.dataset.v);return render()}
   if(a==='smetric'){UI.smetric=b.dataset.v;return render()}
   if(a==='splat'){UI.splat=b.dataset.v;return render()}
