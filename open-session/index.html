@@ -114,22 +114,22 @@ const SESSION={no:1,title:'Open Session No. 1',song:'“Northbound”',seed:'Jak
   members:14,parts:19,feel:'Laid back, behind the beat; open and late-night',ref:'Bon Iver meets early Wilco',has:'Acoustic guitar + scratch vocal + click'};
 const INSTR=[['Drum set','drums'],['Percussion','drums'],['Electronic drums','drums'],['Bass','bass'],['Electric guitar','gtr'],['Acoustic guitar','gtr'],['Keyboards','keys'],['Synth','keys'],['Lead vocal','vox'],['Background vocals','bgv'],['Strings','other'],['Horns','other'],['Other','other']];
 const LANES0=[
- {id:'drums',name:'Drums',takes:[['Seth Boyle','Take 1 · brushes','SB',3],['Chris Gillooly','Take 1 · full kit','CG',1],['Chris Gillooly','Take 2 · half-time feel','CG',0]]},
- {id:'bass',name:'Bass',takes:[['Lee Hendricks','Take 1 · upright','LH',2],['Nate Kelmes','Take 1 · synth bass','NK',1]]},
- {id:'keys',name:'Keys',takes:[['Anne Palmio','Take 1 · Wurlitzer','AP',2],['Pete Scully','Take 1 · pads','PS',0]]},
- {id:'gtr',name:'Guitars',takes:[['Steve Fischer','Take 1 · clean arpeggios','SF',4],['Desmond Moller','Take 1 · slide','DM',1],['Jamie Vitullo','Take 1 · acoustic strum','JV',0]]},
- {id:'vox',name:'Vocals',takes:[['Megan Wolffe','Take 1 · lead','MW',3],['Megan Wolffe','Take 2 · harmonies','MW',1],['Cheney Brannon','Take 1 · BGVs','CB',0]]},
- {id:'other',name:'Other',takes:[['Larry Mohl','Take 1 · cello','LM',2],['Alfred Josephsen','Take 1 · shaker + tambourine','AJ',0]]}];
+ {id:'drums',name:'Drums',takes:[['Sam Rivera','Take 1 · brushes','SB',3],['Chris Oakes','Take 1 · full kit','CG',1],['Chris Oakes','Take 2 · half-time feel','CG',0]]},
+ {id:'bass',name:'Bass',takes:[['Lena Hart','Take 1 · upright','LH',2],['Noah Pratt','Take 1 · synth bass','NK',1]]},
+ {id:'keys',name:'Keys',takes:[['Ana Pires','Take 1 · Wurlitzer','AP',2],['Pat Shore','Take 1 · pads','PS',0]]},
+ {id:'gtr',name:'Guitars',takes:[['Stu Fenn','Take 1 · clean arpeggios','SF',4],['Dev Mohan','Take 1 · slide','DM',1],['Jess Vale','Take 1 · acoustic strum','JV',0]]},
+ {id:'vox',name:'Vocals',takes:[['Maya Wells','Take 1 · lead','MW',3],['Maya Wells','Take 2 · harmonies','MW',1],['Cole Brandt','Take 1 · BGVs','CB',0]]},
+ {id:'other',name:'Other',takes:[['Lou Meyer','Take 1 · cello','LM',2],['Al Jensen','Take 1 · shaker + tambourine','AJ',0]]}];
 const LANES=[{id:'drums',name:'Drums & percussion'},{id:'bass',name:'Bass'},{id:'gtr',name:'Guitars'},{id:'keys',name:'Keys'},{id:'vox',name:'Lead vocals'},{id:'bgv',name:'Background vocals'},{id:'other',name:'Everything else'}];
 const SRC={drums:LANES0[0].takes,bass:LANES0[1].takes,keys:LANES0[2].takes,gtr:LANES0[3].takes,vox:LANES0[4].takes.slice(0,2),bgv:LANES0[4].takes.slice(2),other:LANES0[5].takes};
-SRC.drums=SRC.drums.concat([['Andy Bell','Percussion · congas','AB',1]]);SRC.bass=SRC.bass.concat([['Joe Costa','Electric bass · pick','JC',0],['Ryan Long','Electric bass · fingers','RL',2]]);
-const NOTE_TXT=["Brushes the whole way, laid back. Leaves room for the vocal.", "Full kit, fills into each chorus. Snare is a little hot, pull it down if you need to.", "", "Congas from the second verse on, just a pocket.", "", "Upright, DI plus a mic blended. Bar 41 on is improvised.", "Moog-style synth bass, sidechain feel built in.", "", "Fingers, plays the root under the chorus only.", "Clean arpeggios, Strat neck pickup into a small amp. Tuned to the seed.", "Slide in open D, mostly fills between vocal lines.", "", "Wurli with tremolo, chords only, no melody.", "", "Lead vocal, double on the choruses is a separate file inside.", "Harmonies a third up on the last chorus.", "", "Cello, long notes, starts at the bridge.", ""];let ni=0;LANES.forEach(l=>l.takes=(SRC[l.id]||[]).map((t,i)=>{const n=NOTE_TXT[ni++%NOTE_TXT.length]||'';return {id:l.id+i,who:t[0],label:t[1],ini:t[2],notes:n?1:0,note:n,mb:(18+i*6)}}));
+SRC.drums=SRC.drums.concat([['Theo Marsh','Percussion · congas','AB',1]]);SRC.bass=SRC.bass.concat([['Jo Calder','Electric bass · pick','JC',0],['Ray Lund','Electric bass · fingers','RL',2]]);
+const NOTE_TXT=["Brushes the whole way, laid back. Leaves room for the vocal.", "Full kit, fills into each chorus. Snare is a little hot, pull it down if you need to.", "", "Congas from the second verse on, just a pocket.", "", "Upright, DI plus a mic blended. Bar 41 on is improvised.", "Moog-style synth bass, sidechain feel built in.", "", "Fingers, plays the root under the chorus only.", "Clean arpeggios, Strat neck pickup into a small amp. Tuned to the seed.", "Slide in open D, mostly fills between vocal lines.", "", "Wurli with tremolo, chords only, no melody.", "", "Lead vocal, double on the choruses is a separate file inside.", "Harmonies a third up on the last chorus.", "", "Cello, long notes, starts at the bridge.", ""];let ni=0;LANES.forEach(l=>l.takes=(SRC[l.id]||[]).map((t,i)=>{const n=NOTE_TXT[ni++%NOTE_TXT.length]||'';return {id:l.id+i,who:t[0],label:t[1],ini:t[0].split(' ').map(w=>w[0]).join('').slice(0,2),notes:n?1:0,note:n,mb:(18+i*6)}}));
 const MIXES=[['Jim Stewart','“Northbound” (late-night mix)',['drums1','bass0','keys0','gtr0','vox0','vox1','other0'],'Kept it sparse: brushes, upright and the cello carry the second verse.'],
- ['Robyn Unwin','“Northbound” (big chorus)',['drums1','bass1','keys1','gtr1','gtr2','vox0','vox2'],'Wanted to hear the slide and the synth bass fight a little.'],
- ['Eric Jackson','In progress',[],'Due Dec 20']];
-const QUEUE=[['Luke Barnard','Guitars','Take 1 · baritone','luke_gtr_baritone_take1.wav','2 min ago','Sync pop found, lined up ✓ · 44.1k/24 ✓ · 3:30 ✓'],
- ['Robyn Unwin','Vocals','Take 1 · whisper double','robyn_vox_double.wav','1 hr ago','Sync pop found, lined up ✓ · 48k converted to 44.1k ✓ · no pop in a second take ✗'],
- ['New member: Matt J.','(join request)','—','—','3 hr ago','Asked to join Open Session from the Kajabi page']];
+ ['Rosa Underhill','“Northbound” (big chorus)',['drums1','bass1','keys1','gtr1','gtr2','vox0','vox2'],'Wanted to hear the slide and the synth bass fight a little.'],
+ ['Eli Jordan','In progress',[],'Due Dec 20']];
+const QUEUE=[['Liam Baird','Guitars','Take 1 · baritone','liam_gtr_baritone_take1.wav','2 min ago','Sync pop found, lined up ✓ · 44.1k/24 ✓ · 3:30 ✓'],
+ ['Rosa Underhill','Vocals','Take 1 · whisper double','rosa_vox_double.wav','1 hr ago','Sync pop found, lined up ✓ · 48k converted to 44.1k ✓ · no pop in a second take ✗'],
+ ['New member: Max J.','(join request)','—','—','3 hr ago','Asked to join Open Session from the Kajabi page']];
 const all=()=>LANES.flatMap(l=>l.takes);
 function ann(t){return `<div class="ann"><b>Real build:</b> ${t}</div>`}
 function render(){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===S.v?'page':'false'));
