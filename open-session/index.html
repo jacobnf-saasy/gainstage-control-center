@@ -108,7 +108,7 @@ dialog::backdrop{background:rgba(20,24,22,.45)}
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const S={vol:{},mute:{},seedPlaying:false,st:0,seedZip:true,v:'session',as:'member',open:{drums:true,bass:true},preview:{},zip:{},playing:false,t:0,addStep:1,lane:'',file:'',chk:{},queue:null,sent:false};
+const S={vol:{},mute:{},seedPlaying:false,st:0,seedZip:true,v:'session',as:'member',open:{drums:true,bass:true},preview:{},zip:{drums1:true,bass0:true,gtr0:true,keys1:true,vox0:true},playing:false,t:0,addStep:1,lane:'',file:'',chk:{},queue:null,sent:false};
 const SESSION={no:1,title:'Open Session No. 1',song:'“Northbound”',seed:'Jake Fader',bpm:92,key:'D major',len:'3:30 · 80 bars',sig:'4/4',
   phases:[['Seed posted','Nov 24','done'],['Parts open','until Dec 13','done'],['Mixing','until Dec 20','now'],['Reveal Live','Tue Dec 22','']],
   members:14,parts:19,feel:'Laid back, behind the beat; open and late-night',ref:'Bon Iver meets early Wilco',has:'Acoustic guitar + scratch vocal + click'};
@@ -146,7 +146,7 @@ function session(){const s=SESSION,founder=S.as==='founder';
  <div class="steps">${s.phases.map(p=>`<div class="step ${p[2]}"><b>${p[0]}</b><span class="soft">${p[1]}</span></div>`).join('')}</div>
  <div class="grid2"><div>
   <div class="card seed"><div class="row" style="justify-content:space-between"><div><span class="chip g">Start here</span><h2 style="margin-top:6px">The seed</h2><div class="small soft">${s.seed}’s starting point. Everything in this session is built on it.</div></div></div>
-   <div class="row" style="margin-top:12px;flex-wrap:nowrap"><button class="play" data-seedplay aria-label="${S.seedPlaying?'Pause':'Play'} the seed" style="background:var(--ink);color:#fff">${S.seedPlaying?'❚❚':'▶'}</button><div style="flex:1;min-width:0"><div class="wave" style="height:34px;background:repeating-linear-gradient(90deg,var(--green) 0 2px,transparent 2px 5px)"></div><div class="small soft" style="margin-top:2px">${Math.floor(S.st/60)}:${String(S.st%60).padStart(2,'0')} / 3:30 · preview</div></div></div>
+   <div class="row" style="margin-top:12px;flex-wrap:nowrap"><button class="play" data-seedplay aria-label="${S.seedPlaying?'Pause':'Play'} the seed" style="background:var(--ink);color:#fff">${S.seedPlaying?'❚❚':'▶'}</button><div style="flex:1;min-width:0"><div class="wave" style="height:34px;background:repeating-linear-gradient(90deg,var(--green) 0 2px,transparent 2px 5px)"></div><div class="small soft" style="margin-top:2px" id="stime">${fmt(S.seedPlaying?AE.pos():0)} / ${fmt(AE.dur)} · fake demo audio, 16 bars on a loop</div></div></div>
    <dl class="meta">${[['Tempo',s.bpm+' BPM'],['Key',s.key],['Time',s.sig],['Length',s.len],['Feel',s.feel],['Sounds like',s.ref],['Seed has',s.has],['Format','44.1 kHz · 24-bit WAV'],['Pops','Head pop on bar 1 · music from bar 3 · tail pop 2 bars after the last bar']].map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
    <div class="row" style="margin-top:10px;gap:8px"><span class="chip g">Pops checked ✓</span><span class="small soft">Head pop 0:00.000 · tail pop 3:39.130 · the session’s sync reference</span></div>${ann('when the seed writer uploads, the site finds both pops and records their exact sample positions. No pops, no publish: the seed writer is told right away. The pop track members download is cut from these same pops automatically.')}
    <div class="row" style="margin-top:12px;justify-content:space-between"><label class="tog" style="color:var(--ink)"><input type="checkbox" data-seedzip ${S.seedZip?'checked':''}> Download the seed</label><button class="pri" data-seeddl ${S.seedZip?'':'disabled style="opacity:.45"'}>Download seed, pop track + instructions</button></div>
@@ -169,12 +169,12 @@ function session(){const s=SESSION,founder=S.as==='founder';
     <input type="range" min="-24" max="6" step="1" value="${v}" data-vol="${t.id}" aria-label="${esc(t.who)} level" orient="vertical">
     <div class="small db">${v>0?'+':''}${v} dB</div><button class="mute" data-mute="${t.id}" aria-pressed="${!!m}">${m?'Muted':'Mute'}</button></div>`}).join('')}
    ${all().some(t=>S.zip[t.id])?'':'<div class="small soft" style="padding:10px">Tick parts in the tree to give them a fader.</div>'}</div>
-   ${ann('faders only change what you hear in the browser. The package always downloads the original, untouched WAVs, so your mix starts fresh in your DAW.')}</div>
+   <div class="small soft" id="aeinfo" style="margin-top:8px">Engine check: press Hear my package</div>${ann('demo audio is 19 fake parts made by computer, 16 bars on a loop, compressed previews about 490 KB each. Faders, mutes and ticking parts work live while it plays, all on one audio clock. In the real build, faders only change what you hear in the browser. The package always downloads the original, untouched WAVs, so your mix starts fresh in your DAW.')}</div>
 `}
 function bar(){const zp=all().filter(t=>S.zip[t.id]),mb=zp.reduce((a,t)=>a+t.mb*1.7,0)+(S.seedZip?65:0);const sec=Math.floor(S.t);
  $('bar').innerHTML=`<div class="in"><button class="play" data-play aria-label="${S.playing?'Pause':'Play'} my package">${S.playing?'❚❚':'▶'}</button>
-  <div style="min-width:170px"><div class="small"><b>Hear my package</b> · seed + ${zp.length} part${zp.length===1?'':'s'}</div><div class="small" style="opacity:.7">${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')} / 3:30 · all in sync</div></div>
-  <div class="track" aria-hidden="true"><i style="width:${S.t/210*100}%"></i></div>
+  <div style="min-width:170px"><div class="small"><b>Hear my package</b> · seed + ${zp.length} part${zp.length===1?'':'s'}</div><div class="small" style="opacity:.7" id="ptime">${S.loadingPkg?"Loading parts…":fmt(S.t)+" / "+fmt(AE.dur)+" · all in sync"}</div></div>
+  <div class="track" aria-hidden="true"><i id="pbar" style="width:${S.t/AE.dur*100}%"></i></div>
   <div class="small" style="min-width:160px">${zp.length?`${zp.map(t=>t.who.split(' ')[0]).slice(0,4).join(', ')}${zp.length>4?' +'+(zp.length-4):''} · about ${Math.round(mb)} MB`:'Tick parts to build a package'}</div>
   <button class="pri" data-dl ${zp.length?'':'disabled style="opacity:.5"'}>Download package</button></div>`}
 function add(){const st=S.addStep,okAll=['bar1','rate','len','own','rules'].every(k=>S.chk[k]);
@@ -205,13 +205,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(b.dataset.go){S.v=b.dataset.go;return render()}
  if(b.dataset.lane){S.open[b.dataset.lane]=!S.open[b.dataset.lane];return render()}
  if(b.dataset.zipall){const l=LANES.find(x=>x.id===b.dataset.zipall),z=l.takes.every(t=>S.zip[t.id]);l.takes.forEach(t=>S.zip[t.id]=!z);return render()}
- if(b.hasAttribute('data-seedplay')){S.seedPlaying=!S.seedPlaying;clearInterval(window.stm);if(S.seedPlaying)window.stm=setInterval(()=>{S.st=(S.st+1)%210;if(S.v==='session')render()},1000);return render()}
+ if(b.hasAttribute('data-seedplay')){if(S.seedPlaying){AE.stop()}else{AE.play('seed',['seed'])}return render()}
  if(b.hasAttribute('data-seeddl')){return dialogMsg('Your download','<p>Three files, in one zip, all starting at bar 1:</p><ul><li><b>northbound_seed.wav</b> · 44.1 kHz / 24-bit, head pop on bar 1, music from bar 3</li><li><b>northbound_POP_TRACK.wav</b> · just the two pops, cut from the seed</li><li><b>northbound_READ_ME.txt</b></li></ul><pre style="background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12.5px;white-space:pre-wrap">OPEN SESSION No. 1 · NORTHBOUND\nSeed by Jake Fader\n\nTempo: 92 BPM   Key: D major   Time: 4/4\nLength: 3:30 of music (80 bars), bars 3 to 82\nFeel: laid back, behind the beat; open and late-night\nSounds like: Bon Iver meets early Wilco\nIn the seed: acoustic guitar, scratch vocal, click\n\nSetup: 44.1 kHz / 24-bit, set tempo to 92, import at bar 1, turn off tempo stretching.\nPOPS: import the seed and POP_TRACK at bar 1. Mute the seed when you bounce, but leave POP_TRACK on with no effects. Bounce from bar 1 through the tail pop. The site lines your part up from the pops, then removes them. Play however feels right: nobody checks your timing against the grid.\nParts due: Sun Dec 13. Up to two takes per lane.\nNon-commercial. Credit everyone. Leave notes on your own part only.</pre>',true)}
- if(b.hasAttribute('data-play')){S.playing=!S.playing;tick();return bar()}
+ if(b.hasAttribute('data-play')){if(S.playing||S.loadingPkg){AE.stop()}else{AE.play('pkg',pkgIds())}render();return}
  if(b.hasAttribute('data-matchzip')){S.zip={...S.preview};return render()}
  if(b.hasAttribute('data-dl')){const zp=all().filter(t=>S.zip[t.id]);return dialogMsg('Your package','<p>One zip of multitracks, every file starting at bar 1:</p><ul>'+(S.seedZip?'<li>00_seed_northbound.wav</li>':'')+zp.map((t,i)=>'<li>'+String(i+1).padStart(2,'0')+'_'+esc(LANES.find(l=>t.id.startsWith(l.id)).name.split(' ')[0].toLowerCase())+'_'+esc(t.who.split(' ')[0].toLowerCase())+'.wav</li>').join('')+'<li>READ_ME.txt (tempo, feel, who played what)</li></ul><p class="small soft">Wireframe only: nothing downloads.</p>',true)}
- if(b.dataset.mute){S.mute[b.dataset.mute]=!S.mute[b.dataset.mute];return render()}
- if(b.dataset.solo){S.solo=S.solo===b.dataset.solo?null:b.dataset.solo;return render()}
+ if(b.dataset.mute){S.mute[b.dataset.mute]=!S.mute[b.dataset.mute];AE.gains();return render()}
+ if(b.dataset.solo){if(S.solo===b.dataset.solo){AE.stop()}else{AE.play('solo',[b.dataset.solo])}return render()}
  if(b.hasAttribute('data-addopen')){return addDialog()}
  if(b.hasAttribute('data-addsend')){const i=$('ins').value,f=$('afile').dataset.f;if(!i||!f){$('amsg').textContent=!i?'Pick what you’re adding.':'Choose your file.';return}const tier=INSTR.find(x=>x[0]===i)[1],L=LANES.find(l=>l.id===tier);const nt=$('anote').value.trim();L.takes.push({id:tier+L.takes.length,who:'Chris (you)',label:i+' · take 1',ini:'C',notes:nt?1:0,note:nt,mb:20,pending:true});S.open[tier]=true;$('dlg').close();return render()}
  if(b.hasAttribute('data-afile')){b.dataset.f='1';b.textContent='chris_take1.wav ✓';return}
@@ -223,11 +223,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(b.dataset.ok){S.queue[b.dataset.ok].state='Approved';return render()}
  if(b.dataset.back){S.queue[b.dataset.back].state='Sent back';return render()}
  if(b.hasAttribute('data-close'))$('dlg').close();});
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset.vol){S.vol[t.dataset.vol]=Number(t.value);const d=t.parentElement.querySelector('.db');if(d)d.textContent=(t.value>0?'+':'')+t.value+' dB'}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.vol){S.vol[t.dataset.vol]=Number(t.value);const d=t.parentElement.querySelector('.db');if(d)d.textContent=(t.value>0?'+':'')+t.value+' dB';AE.gains()}});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.pv){S.preview[t.dataset.pv]=t.checked;render()}
- if(t.dataset.zp){S.zip[t.dataset.zp]=t.checked;render()}
- if(t.dataset.vol){S.vol[t.dataset.vol]=Number(t.value);const d=t.parentElement.querySelector('.db');if(d)d.textContent=(t.value>0?'+':'')+t.value+' dB'}
+ if(t.dataset.zp){S.zip[t.dataset.zp]=t.checked;if(AE.mode==='pkg')AE.sync(pkgIds());render()}
+ if(t.dataset.vol){S.vol[t.dataset.vol]=Number(t.value);const d=t.parentElement.querySelector('.db');if(d)d.textContent=(t.value>0?'+':'')+t.value+' dB';AE.gains()}
  if(t.dataset.chk){S.chk[t.dataset.chk]=t.checked;render()}
  if(t.id==='as'){S.as=t.value;render()}});
 function addDialog(){$('dlg').innerHTML=`<h3>Add a part</h3><label for="ins" class="small soft" style="display:block;margin-top:10px">What are you adding?</label><select id="ins"><option value="">Choose…</option>${INSTR.map(x=>`<option>${x[0]}</option>`).join('')}</select>
@@ -236,8 +236,54 @@ function addDialog(){$('dlg').innerHTML=`<h3>Add a part</h3><label for="ins" cla
  <p class="small soft" style="margin:10px 0 0">Mute the seed, keep the pop track on, bounce from bar 1 through the tail pop. The site finds both pops, lines your part up to the seed to the sample, then removes them. It only checks alignment and the file, never your timing.</p><p class="small" id="amsg" style="color:var(--red);margin:6px 0 0"></p>
  <div class="row" style="justify-content:flex-end;margin-top:12px"><button data-close>Cancel</button><button class="pri" data-addsend>Add to the tree</button></div>`;$('dlg').showModal()}
 function dialogMsg(title,body,html,noteBox){$('dlg').innerHTML=`<h3>${esc(title)}</h3><div style="margin-top:10px">${html?body:`<p>${esc(body)}</p>`}</div>${noteBox?'<label for="nn" class="small soft" style="display:block;margin-top:12px">Add a note (about the part, not the player)</label><textarea id="nn" rows="2"></textarea>':''}<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="pri" data-close>Close</button></div>`;$('dlg').showModal()}
-let tm;function tick(){clearInterval(tm);if(S.playing)tm=setInterval(()=>{S.t=(S.t+1)%210;bar()},1000)}
-S.zip={drums1:true,bass0:true,gtr0:true};
+
+/* ---------- Demo audio engine: Web Audio, one clock for every part ---------- */
+function fmt(x){x=Math.max(0,x||0);return Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0')}
+function pkgIds(){return ['seed'].concat(all().filter(t=>S.zip[t.id]&&PAN.hasOwnProperty(t.id)).map(t=>t.id))}
+const PAN={seed:0,drums0:0,drums1:0,drums2:0,drums3:.35,bass0:0,bass1:0,bass2:-.1,bass3:.1,gtr0:-.45,gtr1:.5,gtr2:.4,keys0:.3,keys1:-.25,vox0:0,vox1:-.3,bgv0:.3,other0:-.35,other1:.55};
+const AE={ctx:null,buf:{},loading:{},strip:{},src:{},t0:0,off:0,dur:41.77,mode:null,
+ init(){if(this.ctx)return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  const C=window.AudioContext||window.webkitAudioContext;try{this.ctx=new C({sampleRate:44100})}catch(e){this.ctx=new C()}
+  this.master=this.ctx.createGain();this.lim=this.ctx.createDynamicsCompressor();
+  const L=this.lim;L.threshold.value=-6;L.knee.value=3;L.ratio.value=12;L.attack.value=.003;L.release.value=.15;
+  this.master.connect(L);L.connect(this.ctx.destination)},
+ load(id){if(this.buf[id])return Promise.resolve(this.buf[id]);
+  if(!this.loading[id])this.loading[id]=fetch('audio/'+id+'.mp3').then(r=>{if(!r.ok)throw new Error('Missing audio for '+id);return r.arrayBuffer()})
+   .then(b=>new Promise((res,rej)=>this.ctx.decodeAudioData(b,res,rej))).then(bf=>{this.buf[id]=bf;this.dur=bf.duration;return bf})
+   .catch(e=>{delete this.loading[id];throw e});
+  return this.loading[id]},
+ chan(id){if(!this.strip[id]){const g=this.ctx.createGain();let out=g;if(this.ctx.createStereoPanner){const p=this.ctx.createStereoPanner();p.pan.value=PAN[id]||0;g.connect(p);out=p}
+  out.connect(this.master);this.strip[id]=g}return this.strip[id]},
+ pos(){return this.mode?((this.ctx.currentTime-this.t0)%this.dur+this.dur)%this.dur:this.off},
+ lvl(id){if(this.mode!=='pkg')return 1;if(S.mute[id])return 0;return Math.pow(10,(S.vol[id]??0)/20)},
+ gains(){if(!this.ctx)return;const now=this.ctx.currentTime,ids=Object.keys(this.src);let n=0;
+  ids.forEach(id=>{const v=this.lvl(id);this.chan(id).gain.setTargetAtTime(v,now,.015);if(v>0)n++});
+  this.master.gain.setTargetAtTime(.9/Math.sqrt(Math.max(1,n)),now,.03)},
+ startOne(id,when){const s=this.ctx.createBufferSource();s.buffer=this.buf[id];s.loop=true;s.connect(this.chan(id));
+  const off=((when-this.t0)%this.dur+this.dur)%this.dur;s.start(when,off);this.src[id]=s},
+ stopOne(id){try{this.src[id].stop()}catch(e){}delete this.src[id]},
+ async play(mode,ids){this.init();this.ctx.resume();const keep=this.lastMode===mode?this.off:0;
+  this.stop(true);this.pendingStop=false;S.loadingPkg=true;setMode(mode,ids);bar();
+  try{await Promise.all(ids.map(id=>this.load(id)))}catch(e){S.loadingPkg=false;setMode(null);render();return dialogMsg('Couldn’t load the audio',String(e.message||e))}
+  S.loadingPkg=false;if(this.pendingStop){this.pendingStop=false;setMode(null);return render()}
+  const when=this.ctx.currentTime+.1;this.t0=when-keep;this.mode=mode;this.lastMode=mode;ids.forEach(id=>this.startOne(id,when));this.gains();this.loop();render();info()},
+ async sync(ids){if(this.mode!=='pkg')return;await Promise.all(ids.map(id=>this.load(id)));if(this.mode!=='pkg')return;
+  const when=this.ctx.currentTime+.05;Object.keys(this.src).filter(id=>!ids.includes(id)).forEach(id=>this.stopOne(id));
+  ids.filter(id=>!this.src[id]).forEach(id=>this.startOne(id,when));this.gains();info()},
+ stop(quiet){if(S.loadingPkg&&!quiet)this.pendingStop=true;
+  if(this.mode)this.off=this.pos();Object.keys(this.src).forEach(id=>this.stopOne(id));this.mode=null;if(!quiet){setMode(null);S.loadingPkg=false}},
+ loop(){cancelAnimationFrame(this.raf);const f=()=>{if(!this.mode)return;const p=this.pos();S.t=p;
+  const a=document.getElementById('ptime'),b=document.getElementById('pbar'),c=document.getElementById('stime');
+  if(S.playing&&a)a.textContent=fmt(p)+' / '+fmt(this.dur)+' · all in sync';if(S.playing&&b)b.style.width=(p/this.dur*100)+'%';
+  if(S.seedPlaying&&c)c.textContent=fmt(p)+' / '+fmt(this.dur)+' · fake demo audio, 16 bars on a loop';
+  this.raf=requestAnimationFrame(f)};this.raf=requestAnimationFrame(f)}};
+function setMode(mode,ids){S.playing=mode==='pkg';S.seedPlaying=mode==='seed';S.solo=mode==='solo'?ids[0]:null}
+function info(){const el=document.getElementById('aeinfo');if(!el||!AE.ctx)return;const bufs=Object.values(AE.buf);
+ const mb=bufs.reduce((a,b)=>a+b.length*b.numberOfChannels*4,0)/1048576;
+ el.textContent=`Engine check: ${Object.keys(AE.src).length} playing · ${bufs.length} decoded · ${mb.toFixed(0)} MB in memory · ${AE.ctx.sampleRate/1000} kHz · output delay ${Math.round(((AE.ctx.baseLatency||0)+(AE.ctx.outputLatency||0))*1000)} ms`}
+setInterval(info,1000);
+
+S.zip={drums1:true,bass0:true,gtr0:true,keys1:true,vox0:true};
 render();
 </script>
 </body>
